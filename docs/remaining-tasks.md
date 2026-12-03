@@ -1,0 +1,162 @@
+# Remaining tasks and current status
+
+Last checked: **2026-12-03**. This file is the working backlog after the video,
+font and print-export changes. It separates what is actually implemented from
+what still needs a product or print decision.
+
+## 1. Text rendering and typography
+
+### Implemented
+
+- `text_elements` storage and page API (`texts` in `PATCH /pages/{id}`).
+- Designer canvas renders page texts (multi-line, left/center/right alignment,
+  normalized position/width, `fontSizeMm`, colour, family, line height).
+- Print page renderer rasterizes a text overlay above photographs.
+- Contact-sheet captions use **Ma Shan Zheng** (brush handwriting), titles use
+  **Smiley Sans / 得意黑**, with **LXGW WenKai** as Kai fallback.
+- Bundled OFL fonts are served to the browser and installed into the Docker
+  runner (`/usr/share/fonts/albumforge`, `fc-cache -f`).
+- Export validation no longer warns that text is unrendered.
+- Designer text editing UI: add/edit content, font family (Ma Shan Zheng,
+  Smiley Sans, LXGW WenKai, sans/serif), size, alignment and delete; autosave and
+  undo/redo use the existing page draft.
+
+### Still missing
+
+- No canvas-side text selection, drag, resize or z-order controls; new text uses a
+  fixed default rect.
+- No colour/line-height editor (values are preserved when changing font/size).
+- No text box auto-fit, wrapping controls, bold/italic or rich text.
+- PDF text is now drawn as **vector text with embedded fonts**; page JPEG
+  downloads still contain the raster proof overlay.
+- Generic text without a family still falls back to Helvetica/DejaVu; only
+  captions/titles use the bundled fonts.
+- Browser first load of Ma Shan Zheng is ~5.6 MB; no subsetting/woff2 yet.
+
+Priority: **P1** (canvas text controls and colour/line-height are the next steps).
+
+## 2. ICC, CMYK and PDF/X
+
+### Current state
+
+- Page JPEGs and PDFs support **sRGB and generic CMYK**, with matching ICC
+  profiles in the JPEGs and PDF `OutputIntent`.
+- PDF has MediaBox/BleedBox/TrimBox and **XMP `pdfx:GTS_PDFXVersion="PDF/X-4"`**
+  metadata.
+- Text is vector PDF text with embedded OFL fonts.
+- Still missing: FOGRA39/GRACoL/Japan Color profiles, **preflight validation**
+  (veraPDF/Ghostscript), soft-proof ΔE00 and physical proofing. The output is
+  XMP/OutputIntent-shaped but **not certified PDF/X-4** until preflight passes.
+  See `print-color.md`.
+
+### Required work
+
+1. Add FOGRA39/GRACoL/Japan Color/custom profiles to the registry (generic CMYK
+   and sRGB are implemented).
+2. Add preflight (veraPDF or Ghostscript) and document the exact PDF/X level.
+3. Add soft proof + ΔE00 checks before accepting a profile combination.
+4. Add printer/paper profile registry and reproducibility tests.
+5. Add printer-specific marks and physical proof acceptance.
+
+Priority: **P1** for preflight and named CMYK profiles; **P2** for physical-proof
+acceptance. Do not claim certified PDF/X until preflight passes.
+
+## 3. `export_jobs` background tasks
+
+### Implemented in this change
+
+- `export_jobs` rows are created for background PDF exports and survive process
+  restarts as durable state.
+- In-process worker updates queued/running/succeeded/failed/cancelled and
+  progress while rendering; cancellation aborts between pages.
+- Failed/cancelled jobs can be retried; artifacts are stored under
+  `exports/{jobId}/…` and downloaded through `/api/v1/exports/{id}/download`.
+- Retention cleanup uses `EXPORT_RETENTION_DAYS` (default 7).
+- Export dialog exposes background export, progress, cancel/retry/download and
+  recent jobs, plus crop-mark/bleed toggles.
+
+### Still missing
+
+- Stale `running` rows left by a crashed process are not auto-recovered; add a
+  lease/heartbeat or cancel-then-retry flow.
+- Progress is page-level (not per-photo); cancellation waits for the current
+  page render to finish.
+- No PDF/X/ICC conversion inside the worker beyond the sRGB baseline.
+- No authentication on the download endpoint.
+
+Priority: **P0 done**; add stale-job recovery as **P1**.
+
+## 4. Crop marks and bleed artwork
+
+### Implemented in this change
+
+- Bleed artwork is extended from the trim edges with `sharp.extend` `copy`.
+- Optional crop marks are drawn in the bleed area, outside the trim box.
+- PDF pages now set MediaBox (trim + bleed), BleedBox (full media) and TrimBox
+  (finished page).
+- Render options `cropMarks` and `bleedArtwork` are available to the sync export,
+  background jobs and PDF settings.
+- Tests cover mark geometry, bleed extension and PDF boxes.
+
+### Still missing
+
+- No crop-mark UI preview in the designer (only export output).
+- No registration marks, colour bars or slug/date/album metadata.
+- Bleed artwork currently repeats edge pixels; photos that do not reach the trim
+  edge still leave the page background in the bleed.
+- No asymmetric bleed or per-edge bleed overrides.
+- No physical print verification of marks/trim tolerances.
+
+Priority: **P2** (basic marks/bleed done; printer-specific marks later).
+
+## 5. Broader remaining work
+
+### P0 — production readiness
+
+- Build and run the Docker image: verify ffmpeg-static on Alpine/musl,
+  fontconfig resolves all bundled fonts, and migrations/entrypoint work. The
+  runtime now accepts `FFMPEG_PATH`/`FFPROBE_PATH` overrides for a system/LGPL
+  build.
+- Resolve `ffmpeg-static` GPL redistribution or switch to an LGPL/system ffmpeg.
+- Real-world video matrix: HEVC 720p and 4K H.264 import+analysis verified;
+  still cover VFR/HDR/rotation/phone MOV/HEVC 4K and tune thresholds.
+- AI gateway: verified `GLM-5.3-Flash` image input and structured ranking on the
+  LAN LiteLLM gateway (`http://litellm.example.com:4000/v1`, `LITELLM_API_KEY`); add
+  caching, cost/latency budgets and implement the native `GLM-5.3-Flash` video
+  adapter (the model advertises MP4/MKV/MOV input).
+- Export worker: verified with PostgreSQL/local storage, an S3-compatible server
+  (s3rver) and two Node processes using `FOR UPDATE SKIP LOCKED`; verify against
+  the actual R2 bucket and production worker count.
+
+### P1 — product completion
+
+- Canvas-side text selection/move and colour/line-height controls (see §1).
+- PDF/X-4 metadata/preflight and CMYK profiles (sRGB output intent is done).
+- Durable batch queue / multi-worker if deployment needs it; pause mid-item.
+- Export stale-running recovery/lease heartbeats.
+- Contact-sheet `contain`/custom fit (current cover crop cuts video edges).
+- QR link back to the original video.
+- Native video-input model adapter implementation.
+- Candidate-frame TTL/storage GC and accepted-frame policy on video deletion.
+- Stream upload/import for large files; S3 Range runtime verification.
+
+### P2 — experience and scale
+
+- Mobile/responsive batch panel and extract dialog; the Chinese mobile export
+  dialog was checked at 390×844 without horizontal overflow.
+- Chinese UI screenshots and copy review remain for batch/video states (export
+  dialog mobile screenshot captured).
+- E2E: batch pause/cancel/retry, background export, Docker smoke.
+- Subset the bundled handwriting font for web (current ~5.6 MB).
+- Async export for very large albums (already via jobs, but still memory-bound
+  per page/PDF).
+- Authentication for non-LAN deployments.
+- ICC/CMYK printer profiles, soft proof, physical proof workflow.
+- Vector PDF text, PDF/X preflight, bleed artwork beyond edge replication.
+
+## Verification baseline
+
+- `npm test`: **317 tests / 31 files**, including export-job, crop-mark/bleed,
+  PDF-box and text-editing coverage.
+- `format:check`, `lint`, `typecheck`, `build` pass on the current tree.
+- Docker image build not yet verified (no daemon in this environment).

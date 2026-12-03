@@ -1,0 +1,43 @@
+name: Feature request
+description: Suggest a capability or improvement
+title: '[feature] '
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / use case
+      description: What production workflow is missing or painful?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Photo library
+        - Album designer / text
+        - Print / PDF / ICC
+        - Video moments
+        - AI ranking
+        - Storage / deployment
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Project constraints
+      options:
+        - label: I have read the local-first, immutable-original and no-authentication limitations.
+          required: true

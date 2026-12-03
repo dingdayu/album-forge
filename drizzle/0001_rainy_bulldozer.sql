@@ -1,0 +1,1 @@
+ALTER TABLE "photo_frames" ADD CONSTRAINT "ck_photo_frames_bounds" CHECK ("photo_frames"."x" + "photo_frames"."width" <= 1.000001 and "photo_frames"."y" + "photo_frames"."height" <= 1.000001);

@@ -1,0 +1,41 @@
+CREATE TABLE "video_assets" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"storage_backend" text NOT NULL,
+	"storage_key" text NOT NULL,
+	"original_filename" text NOT NULL,
+	"mime_type" text NOT NULL,
+	"file_size_bytes" bigint NOT NULL,
+	"checksum_sha256" text NOT NULL,
+	"source_type" text DEFAULT 'upload' NOT NULL,
+	"source_ref" jsonb,
+	"duration_ms" integer NOT NULL,
+	"width_px" integer,
+	"height_px" integer,
+	"fps" double precision,
+	"codec" text,
+	"rotation" integer DEFAULT 0 NOT NULL,
+	"has_audio" boolean DEFAULT false NOT NULL,
+	"poster_key" text,
+	"analysis_status" text DEFAULT 'pending' NOT NULL,
+	"analysis_progress" integer DEFAULT 0 NOT NULL,
+	"analysis_stage" text,
+	"analysis_error" text,
+	"analysis_result" jsonb,
+	"analyzed_at" timestamp with time zone,
+	"imported_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"deleted_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "video_assets_storage_key_unique" UNIQUE("storage_key"),
+	CONSTRAINT "ck_video_assets_file_size_non_negative" CHECK ("video_assets"."file_size_bytes" >= 0),
+	CONSTRAINT "ck_video_assets_duration_non_negative" CHECK ("video_assets"."duration_ms" >= 0),
+	CONSTRAINT "ck_video_assets_width_positive" CHECK ("video_assets"."width_px" is null or "video_assets"."width_px" > 0),
+	CONSTRAINT "ck_video_assets_height_positive" CHECK ("video_assets"."height_px" is null or "video_assets"."height_px" > 0),
+	CONSTRAINT "ck_video_assets_analysis_progress_range" CHECK ("video_assets"."analysis_progress" >= 0 and "video_assets"."analysis_progress" <= 100),
+	CONSTRAINT "ck_video_assets_analysis_status" CHECK ("video_assets"."analysis_status" in ('pending', 'queued', 'running', 'succeeded', 'failed', 'cancelled')),
+	CONSTRAINT "ck_video_assets_source_type" CHECK ("video_assets"."source_type" in ('filesystem', 'upload', 's3', 'external'))
+);
+--> statement-breakpoint
+CREATE INDEX "ix_video_assets_imported_at" ON "video_assets" USING btree ("imported_at");--> statement-breakpoint
+CREATE INDEX "ix_video_assets_checksum" ON "video_assets" USING btree ("checksum_sha256");--> statement-breakpoint
+CREATE INDEX "ix_video_assets_analysis_status" ON "video_assets" USING btree ("analysis_status");

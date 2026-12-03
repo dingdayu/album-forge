@@ -1,0 +1,132 @@
+name: albumforge
+
+# Local Docker deployment for AlbumForge Studio.
+#
+#   cp .env.example .env        # set POSTGRES_PASSWORD before starting
+#   docker compose up -d --build
+#
+# S3 / RustFS mode (adds the optional `rustfs` service):
+#
+#   docker compose --profile s3 up -d --build
+#   # then in .env (or the shell):
+#   #   STORAGE_BACKEND=s3
+#   #   S3_ENDPOINT_URL=http://rustfs:9000
+#   #   S3_BUCKET=albumforge
+#   #   S3_ACCESS_KEY_ID=<set-a-strong-value>
+#   #   S3_SECRET_ACCESS_KEY=<set-a-strong-value>
+#   #   S3_FORCE_PATH_STYLE=true
+#   docker compose --profile s3 up -d   # recreate app with the new env
+#
+# When S3 replaces local storage, STORAGE_LOCAL_ROOT is still created but unused.
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-albumforge}
+      POSTGRES_USER: ${POSTGRES_USER:-albumforge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+      rustfs:
+        condition: service_started
+        required: false
+    ports:
+      - '${APP_PORT:-3000}:3000'
+    # .env is optional: `required: false` keeps `docker compose up` working on a
+    # fresh checkout where only .env.example exists.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: production
+      APP_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+
+      # Inside the Compose network the database host is `db`, not localhost.
+      # Credentials must match the db service above.
+      DATABASE_URL: postgresql://${POSTGRES_USER:-albumforge}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-albumforge}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      DB_CONNECT_TIMEOUT_MS: ${DB_CONNECT_TIMEOUT_MS:-5000}
+      DB_HEALTH_TIMEOUT_MS: ${DB_HEALTH_TIMEOUT_MS:-3000}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-50}
+
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+      STORAGE_LOCAL_ROOT: /data/storage
+      STORAGE_KEY_PREFIX: ${STORAGE_KEY_PREFIX:-}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-albumforge}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+      S3_PRESIGN_EXPIRES_SECONDS: ${S3_PRESIGN_EXPIRES_SECONDS:-900}
+
+      # Must be JSON on a single line. Defaults to no filesystem roots.
+      FILESYSTEM_ROOTS: ${FILESYSTEM_ROOTS:-[]}
+
+      AI_PROVIDER: ${AI_PROVIDER:-openai-compatible}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_VISION_MODEL: ${AI_VISION_MODEL:-}
+      AI_TEXT_MODEL: ${AI_TEXT_MODEL:-}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-60}
+      AI_MAX_CONCURRENCY: ${AI_MAX_CONCURRENCY:-4}
+      AI_MAX_RETRIES: ${AI_MAX_RETRIES:-2}
+      AI_SUPPORTS_STRUCTURED_OUTPUTS: ${AI_SUPPORTS_STRUCTURED_OUTPUTS:-true}
+      AI_IMAGE_MAX_DIMENSION: ${AI_IMAGE_MAX_DIMENSION:-1568}
+    volumes:
+      - storage_data:/data/storage
+      # Photo library is read-only by default. Set PHOTOS_DIR in .env to point at
+      # the host folder that FILESYSTEM_ROOTS references (defaults to ./data/photos).
+      - ${PHOTOS_DIR:-./data/photos}:/photos:ro
+
+  rustfs:
+    # Optional object storage for STORAGE_BACKEND=s3. Start with:
+    #   docker compose --profile s3 up -d
+    profiles: ['s3']
+    image: rustfs/rustfs:latest
+    restart: unless-stopped
+    # Ports are intentionally closed by default. The app reaches RustFS over the
+    # Compose network. If you need LAN access to the S3 API/console, uncomment
+    # these only after setting strong S3 credentials and a firewall rule.
+    # ports:
+    #   - '9000:9000' # S3 API
+    #   - '9001:9001' # web console
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY_ID:-}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: ':9000'
+      RUSTFS_CONSOLE_ENABLE: 'true'
+      RUSTFS_CONSOLE_ADDRESS: ':9001'
+    volumes:
+      - rustfs_data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS http://127.0.0.1:9000/health || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  db_data:
+  storage_data:
+  rustfs_data:

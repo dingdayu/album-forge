@@ -1,0 +1,1 @@
+ALTER TABLE "photo_frames" ADD COLUMN "recipe" jsonb;

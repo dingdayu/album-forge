@@ -1,0 +1,27 @@
+node_modules
+.next
+.git
+.github
+.gitignore
+
+# Runtime data and local build artifacts — never baked into the image.
+data
+coverage
+*.log
+tsconfig.tsbuildinfo
+next-env.d.ts
+
+# Secrets: only .env.example belongs in the repo, and nothing env-related is
+# needed at image build time.
+.env
+.env.*
+
+# Documentation and local tooling notes.
+docs
+*.md
+!THIRD-PARTY-NOTICES.md
+
+# Compose files are for the host, not the image.
+docker-compose.yml
+Dockerfile
+.dockerignore

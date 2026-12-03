@@ -1,0 +1,10 @@
+node_modules
+.next
+drizzle/meta
+src/astryx-themes.ts
+public/favicon.svg
+docs/images
+AGENTS.md
+GEMINI.md
+package-lock.json
+next-env.d.ts

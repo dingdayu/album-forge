@@ -1,0 +1,34 @@
+/*
+ * Bundled, self-hosted fonts (SIL Open Font License 1.1).
+ *
+ * - Smiley Sans / 得意黑 — display title face (OFL, atelierAnchor).
+ * - LXGW WenKai / 霞鹜文楷 — handwriting-style caption face (OFL, LXGW).
+ *
+ * The same files are installed into the Docker runner so server-side print
+ * rasterisation resolves the exact families used by the browser preview.
+ * Licence texts live next to the font files in /public/fonts.
+ */
+
+@font-face {
+  font-family: 'Smiley Sans';
+  src: url('/fonts/SmileySans-Oblique.ttf') format('truetype');
+  font-style: oblique;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Ma Shan Zheng';
+  src: url('/fonts/MaShanZheng-Regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'LXGW WenKai';
+  src: url('/fonts/LXGWWenKai-Regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}

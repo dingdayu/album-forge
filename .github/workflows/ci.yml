@@ -1,0 +1,161 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, typecheck, test, build, migrate
+    runs-on: ubuntu-latest
+
+    env:
+      DATABASE_URL: postgresql://albumforge:albumforge@localhost:5432/albumforge
+      NEXT_TELEMETRY_DISABLED: '1'
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: albumforge
+          POSTGRES_USER: albumforge
+          POSTGRES_PASSWORD: albumforge
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U albumforge -d albumforge"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+          --health-start-period 10s
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # This environment's npm omits dev dependencies by default.
+      - name: Install dependencies
+        run: npm ci --include=dev
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm run test
+
+      - name: Build
+        run: npm run build
+
+      - name: Apply database migrations
+        run: node scripts/migrate.mjs
+
+      - name: Assert schema tables exist
+        run: |
+          node --input-type=module <<'NODE'
+          const { Pool } = await import('pg');
+
+          const expected = [
+            'ai_analyses',
+            'album_pages',
+            'album_project_assets',
+            'album_projects',
+            'export_jobs',
+            'layout_templates',
+            'photo_assets',
+            'photo_frames',
+            'photo_metadata',
+            'photo_transformations',
+            'text_elements',
+          ];
+
+          const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+          try {
+            const { rows } = await pool.query(
+              "select tablename from pg_tables where schemaname = 'public' order by tablename",
+            );
+            const actual = rows.map((row) => row.tablename);
+            const missing = expected.filter((name) => !actual.includes(name));
+            const extra = actual.filter((name) => !expected.includes(name));
+
+            console.log(`public tables (${actual.length}): ${actual.join(', ')}`);
+            if (extra.length > 0) {
+              console.warn(`Unexpected extra tables (not failing): ${extra.join(', ')}`);
+            }
+            if (missing.length > 0) {
+              console.error(`Missing tables: ${missing.join(', ')}`);
+              process.exitCode = 1;
+            } else {
+              console.log(`OK: all ${expected.length} expected tables exist`);
+            }
+          } finally {
+            await pool.end();
+          }
+          NODE
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Scan repository
+        run: node scripts/secret-scan.mjs
+
+  audit:
+    name: Dependency audit (production)
+    runs-on: ubuntu-latest
+    env:
+      npm_config_registry: https://registry.npmjs.org
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install production dependencies
+        run: npm ci --omit=dev
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+  docker:
+    name: Docker image build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: false
+          tags: albumforge:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
