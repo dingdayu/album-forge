@@ -80,7 +80,7 @@ export const en = {
   'status.offlineDescription':
     'The web app is running, but its API routes did not answer. Check the server logs and the database connection.',
 
-  'dashboard.eyebrow': 'AlbumForge Studio · v0.1.0',
+  'dashboard.eyebrow': 'AlbumForge Studio · v0.1.1',
   'dashboard.phase': 'Print export + video moments',
   'dashboard.title': 'Design, arrange, and print your memories.',
   'dashboard.description':

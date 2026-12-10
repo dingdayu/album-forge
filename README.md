@@ -11,7 +11,7 @@ credentials leave the deployment unless you configure an AI gateway.
 
 ## Status
 
-**Current (v0.1.0).** The repository contains a working Next.js application with
+**Current (v0.1.1).** The repository contains a working Next.js application with
 upload/import, EXIF, thumbnails, duplicate detection, a selectable library, album
 and page APIs, physical layouts, a three-pane designer with a millimetre canvas,
 a WebGL2 frame editor over a 2560 px proxy, per-frame edit recipes, Smart Enhance
@@ -199,12 +199,12 @@ GitHub Container Registry:
 ```bash
 docker pull ghcr.io/dingdayu/album-forge:latest
 # pin a release instead of tracking latest:
-docker pull ghcr.io/dingdayu/album-forge:0.1.0
+docker pull ghcr.io/dingdayu/album-forge:0.1.1
 ```
 
 Compose can use it directly — the `app` service references the same image, so
 `docker compose pull app` fetches the published build and
-`docker compose up -d --build` still builds from source. Set `IMAGE_TAG=0.1.0`
+`docker compose up -d --build` still builds from source. Set `IMAGE_TAG=0.1.1`
 in `.env` to pin a version.
 
 ### Useful Make targets

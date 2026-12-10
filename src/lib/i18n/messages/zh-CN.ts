@@ -81,7 +81,7 @@ export const zhCN: Messages = {
   'status.offlineDescription':
     'Web 应用正在运行，但 API 路由没有响应。请检查服务日志和数据库连接。',
 
-  'dashboard.eyebrow': 'AlbumForge 工作室 · v0.1.0',
+  'dashboard.eyebrow': 'AlbumForge 工作室 · v0.1.1',
   'dashboard.phase': '印刷导出 + 视频瞬间',
   'dashboard.title': '设计、编排，把回忆印成册。',
   'dashboard.description':

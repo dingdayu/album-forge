@@ -1,6 +1,6 @@
 {
   "name": "albumforge",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "AlbumForge Studio — a self-hosted photo album design and print production application",
   "type": "module",
