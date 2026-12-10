@@ -112,7 +112,8 @@ probes CUDA/ROCm/OpenVINO/CoreML/DirectML and falls back to CPU.
 ├── public/favicon.svg
 ├── .env.example
 ├── Dockerfile
-├── docker-compose.yml
+├── docker-compose.yml               # published image
+├── docker-compose.dev.yml           # local build override
 ├── Makefile
 ├── drizzle.config.ts
 ├── next.config.ts
@@ -165,19 +166,27 @@ clear error.
 ```bash
 cp .env.example .env
 # set POSTGRES_PASSWORD in .env — Compose refuses to start without it
-docker compose up -d --build
+docker compose up -d
 ```
 
-This starts the app and PostgreSQL 17. The app entrypoint applies committed
-migrations and then starts the standalone Next.js server. Data persists in the
-`db_data` and `storage_data` volumes. The host photo folder is mounted
-**read-only** at `/photos`; set `PHOTOS_DIR` to your library and `APP_PORT` to
-change the published port.
+This pulls `ghcr.io/dingdayu/album-forge:latest` and starts it next to
+PostgreSQL 17. The app entrypoint applies committed migrations and then starts
+the standalone Next.js server. Data persists in the `db_data` and `storage_data`
+volumes. The host photo folder is mounted **read-only** at `/photos`; set
+`PHOTOS_DIR` to your library and `APP_PORT` to change the published port. Set
+`IMAGE_TAG=0.1.1` in `.env` to pin a release instead of tracking `latest`.
+
+To build the image from this checkout instead of pulling it, add the dev
+override:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+```
 
 Optional RustFS (S3-compatible local object storage):
 
 ```bash
-docker compose --profile s3 up -d --build
+docker compose --profile s3 up -d
 ```
 
 Then set `STORAGE_BACKEND=s3`, `S3_ENDPOINT_URL=http://rustfs:9000`,
@@ -194,7 +203,7 @@ docker compose down
 ### Prebuilt image
 
 Version tags publish a multi-arch image (`linux/amd64`, `linux/arm64`) to
-GitHub Container Registry:
+GitHub Container Registry, and `docker compose up -d` uses it:
 
 ```bash
 docker pull ghcr.io/dingdayu/album-forge:latest
@@ -202,10 +211,8 @@ docker pull ghcr.io/dingdayu/album-forge:latest
 docker pull ghcr.io/dingdayu/album-forge:0.1.1
 ```
 
-Compose can use it directly — the `app` service references the same image, so
-`docker compose pull app` fetches the published build and
-`docker compose up -d --build` still builds from source. Set `IMAGE_TAG=0.1.1`
-in `.env` to pin a version.
+`main` builds the image in CI without pushing; `docker.yml` only verifies the
+Dockerfile, and the `Release image` workflow publishes on `v*` tags.
 
 ### Useful Make targets
 
@@ -213,7 +220,8 @@ in `.env` to pin a version.
 make install      # npm ci --include=dev
 make dev          # npm run dev
 make check        # lint + typecheck + test + build
-make up           # docker compose up -d --build
+make up-image     # pull the published image and start
+make up           # build locally (docker-compose.dev.yml) and start
 make down         # stop containers, keep volumes
 ```
 

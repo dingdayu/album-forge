@@ -1,17 +1,19 @@
 name: albumforge
 
-# Local Docker deployment for AlbumForge Studio.
+# Docker deployment for AlbumForge Studio.
 #
 #   cp .env.example .env        # set POSTGRES_PASSWORD before starting
-#   docker compose up -d --build
+#   docker compose up -d        # pulls ghcr.io/dingdayu/album-forge
 #
-# Prebuilt image instead of a local build (published on version tags):
+# The app service runs the published image. To build from source instead, layer
+# the dev override on top (it adds the Dockerfile build and tags the result
+# locally):
 #
-#   docker compose pull app && docker compose up -d
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 #
 # S3 / RustFS mode (adds the optional `rustfs` service):
 #
-#   docker compose --profile s3 up -d --build
+#   docker compose --profile s3 up -d
 #   # then in .env (or the shell):
 #   #   STORAGE_BACKEND=s3
 #   #   S3_ENDPOINT_URL=http://rustfs:9000
@@ -41,12 +43,9 @@ services:
       start_period: 10s
 
   app:
-    # `docker compose up -d --build` builds locally; `docker compose pull app`
-    # fetches the published image instead. Set IMAGE_TAG to pin a release.
+    # Published image from the release workflow. IMAGE_TAG pins a version
+    # (e.g. IMAGE_TAG=0.1.1); the dev override builds locally instead.
     image: ghcr.io/dingdayu/album-forge:${IMAGE_TAG:-latest}
-    build:
-      context: .
-      dockerfile: Dockerfile
     restart: unless-stopped
     init: true
     depends_on:

@@ -1,0 +1,37 @@
+name: Docker build
+
+# Build-only check of the container image. Runs on every push to main and every
+# pull request so a broken Dockerfile fails before a release; it never pushes to
+# a registry. Publishing lives in release.yml and only runs for v* tags.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Docker image build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          load: false
+          tags: albumforge:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

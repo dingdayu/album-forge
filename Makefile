@@ -9,9 +9,10 @@
 # Compose reads .env, so either export variables or copy .env.example to .env first.
 
 COMPOSE ?= docker compose
+COMPOSE_DEV ?= $(COMPOSE) -f docker-compose.yml -f docker-compose.dev.yml
 NPM ?= npm
 
-.PHONY: install dev build start lint format-check typecheck test check db-generate db-migrate up down logs ps clean
+.PHONY: install dev build start lint format-check typecheck test check db-generate db-migrate up up-image down logs ps clean
 
 install:
 	$(NPM) ci --include=dev
@@ -47,9 +48,14 @@ db-generate:
 db-migrate:
 	$(NPM) run db:migrate
 
-# Build and start db + app. Add `--profile s3` for RustFS object storage.
+# Build the app locally and start db + app. Add `--profile s3` for RustFS.
 up:
-	$(COMPOSE) up -d --build
+	$(COMPOSE_DEV) up -d --build
+
+# Start db + app from the published image instead of a local build.
+up-image:
+	$(COMPOSE) pull app
+	$(COMPOSE) up -d
 
 # Stops containers; named volumes (db_data, storage_data) are preserved.
 down:

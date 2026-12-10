@@ -1,0 +1,14 @@
+# Dev override: build the app from this checkout instead of pulling the
+# published image.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+#
+# The build is tagged albumforge:dev so it never overwrites the registry tag
+# set by docker-compose.yml.
+
+services:
+  app:
+    image: albumforge:dev
+    build:
+      context: .
+      dockerfile: Dockerfile

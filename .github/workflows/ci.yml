@@ -141,21 +141,3 @@ jobs:
         run: npm ci --omit=dev
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
-
-  docker:
-    name: Docker image build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-      - name: Build image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          push: false
-          load: false
-          tags: albumforge:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max

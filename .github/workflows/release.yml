@@ -4,9 +4,9 @@ name: Release image
 #
 #   git tag v0.1.1 && git push origin v0.1.1
 #
-# or run this workflow by hand from the Actions tab against a tag. A tag push
-# publishes semver tags plus `latest`; a manual run from a branch publishes only
-# the commit SHA tag.
+# Only a v* tag pushes to the registry. A manual run from the Actions tab builds
+# the same multi-arch image but stops before pushing, which makes it a safe way
+# to check the Dockerfile without touching published tags.
 #
 # The package is created by the first successful run. If GitHub leaves it
 # private, switch visibility to public in the package settings so anonymous
@@ -69,7 +69,8 @@ jobs:
         with:
           context: .
           platforms: linux/amd64,linux/arm64
-          push: true
+          # Tags are the only publishing trigger; a manual run is build-only.
+          push: ${{ startsWith(github.ref, 'refs/tags/v') }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
