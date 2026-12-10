@@ -5,6 +5,10 @@ name: albumforge
 #   cp .env.example .env        # set POSTGRES_PASSWORD before starting
 #   docker compose up -d --build
 #
+# Prebuilt image instead of a local build (published on version tags):
+#
+#   docker compose pull app && docker compose up -d
+#
 # S3 / RustFS mode (adds the optional `rustfs` service):
 #
 #   docker compose --profile s3 up -d --build
@@ -37,6 +41,9 @@ services:
       start_period: 10s
 
   app:
+    # `docker compose up -d --build` builds locally; `docker compose pull app`
+    # fetches the published image instead. Set IMAGE_TAG to pin a release.
+    image: ghcr.io/dingdayu/album-forge:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: Dockerfile

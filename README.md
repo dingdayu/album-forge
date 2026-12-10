@@ -191,6 +191,22 @@ docker compose logs -f app
 docker compose down
 ```
 
+### Prebuilt image
+
+Version tags publish a multi-arch image (`linux/amd64`, `linux/arm64`) to
+GitHub Container Registry:
+
+```bash
+docker pull ghcr.io/dingdayu/album-forge:latest
+# pin a release instead of tracking latest:
+docker pull ghcr.io/dingdayu/album-forge:0.1.0
+```
+
+Compose can use it directly — the `app` service references the same image, so
+`docker compose pull app` fetches the published build and
+`docker compose up -d --build` still builds from source. Set `IMAGE_TAG=0.1.0`
+in `.env` to pin a version.
+
 ### Useful Make targets
 
 ```bash
