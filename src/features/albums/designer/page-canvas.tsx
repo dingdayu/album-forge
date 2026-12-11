@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 
 import { useI18n } from '@/app/i18n-provider';
 import { cssFilterForLook } from '@/lib/edit/preview';
+import { wrapText } from '@/lib/text/wrap';
 import type { AlbumPageDetail, FrameDetail, TextDetail } from '@/lib/albums/types';
 
 import {
@@ -29,9 +30,11 @@ interface DragState {
 
 interface TextDragState {
   textId: string;
+  mode: 'move' | 'resize';
   pointerStart: { x: number; y: number };
   startX: number;
   startY: number;
+  startWidth: number;
   currentX: number;
   currentY: number;
   widthMm: number;
@@ -49,7 +52,10 @@ export interface PageCanvasProps {
   onSelectFrame: (frameId: string | null) => void;
   onSelectText: (textId: string | null) => void;
   onCommitFrame: (frameId: string, rect: NormalizedRect) => void;
-  onCommitText: (textId: string, position: { positionX: number; positionY: number }) => void;
+  onCommitText: (
+    textId: string,
+    patch: { positionX?: number; positionY?: number; width?: number },
+  ) => void;
 }
 
 interface CanvasTypography {
@@ -119,16 +125,16 @@ export function PageCanvas({
 
   function textBoxMm(text: TextDetail): BoxMm {
     const typography = readCanvasTypography(text.typography);
-    const lines = text.content.split('\n').length;
-    const contentHeight = Math.max(
-      typography.fontSizeMm,
-      lines * typography.fontSizeMm * typography.lineHeight,
-    );
+    const widthMm = (text.width ?? 1) * pageWidth;
+    const lines = wrapText(text.content, { widthMm, fontSizeMm: typography.fontSizeMm });
     return {
       x: (text.positionX ?? 0) * pageWidth,
       y: (text.positionY ?? 0) * pageHeight,
-      width: (text.width ?? 1) * pageWidth,
-      height: text.height != null ? text.height * pageHeight : contentHeight,
+      width: widthMm,
+      height: Math.max(
+        typography.fontSizeMm,
+        lines.length * typography.fontSizeMm * typography.lineHeight,
+      ),
     };
   }
 
@@ -200,7 +206,11 @@ export function PageCanvas({
     });
   }
 
-  function beginTextDrag(event: React.PointerEvent<Element>, text: TextDetail) {
+  function beginTextDrag(
+    event: React.PointerEvent<Element>,
+    text: TextDetail,
+    mode: 'move' | 'resize' = 'move',
+  ) {
     event.preventDefault();
     event.stopPropagation();
     const point = pointerMm(event);
@@ -212,9 +222,11 @@ export function PageCanvas({
     setDrag(null);
     setTextDrag({
       textId: text.id,
+      mode,
       pointerStart: point,
       startX: text.positionX ?? 0,
       startY: text.positionY ?? 0,
+      startWidth: text.width ?? 1,
       currentX: text.positionX ?? 0,
       currentY: text.positionY ?? 0,
       widthMm: box.width,
@@ -229,6 +241,32 @@ export function PageCanvas({
       if (!point) return;
       const dx = (point.x - textDrag.pointerStart.x) / pageWidth;
       const dy = (point.y - textDrag.pointerStart.y) / pageHeight;
+      if (textDrag.mode === 'resize') {
+        const text = page.texts.find((candidate) => candidate.id === textDrag.textId);
+        if (!text) return;
+        const typography = readCanvasTypography(text.typography);
+        const minTextWidth = Math.min(1, 10 / pageWidth);
+        const width = Math.min(
+          Math.max(textDrag.startWidth + dx, minTextWidth),
+          Math.max(minTextWidth, 1 - textDrag.startX),
+        );
+        const lines = wrapText(text.content, {
+          widthMm: width * pageWidth,
+          fontSizeMm: typography.fontSizeMm,
+        });
+        setTextDrag({
+          ...textDrag,
+          currentX: textDrag.startX,
+          currentY: textDrag.startY,
+          widthMm: width * pageWidth,
+          heightMm: Math.max(
+            typography.fontSizeMm,
+            lines.length * typography.fontSizeMm * typography.lineHeight,
+          ),
+          guides: [],
+        });
+        return;
+      }
       const maxX = Math.max(0, 1 - textDrag.widthMm / pageWidth);
       const maxY = Math.max(0, 1 - textDrag.heightMm / pageHeight);
       const desiredX = Math.min(Math.max(textDrag.startX + dx, 0), maxX);
@@ -287,10 +325,14 @@ export function PageCanvas({
       if (svgRef.current?.hasPointerCapture(event.pointerId)) {
         svgRef.current.releasePointerCapture(event.pointerId);
       }
-      onCommitText(textDrag.textId, {
-        positionX: textDrag.currentX,
-        positionY: textDrag.currentY,
-      });
+      if (textDrag.mode === 'resize') {
+        onCommitText(textDrag.textId, { width: textDrag.widthMm / pageWidth });
+      } else {
+        onCommitText(textDrag.textId, {
+          positionX: textDrag.currentX,
+          positionY: textDrag.currentY,
+        });
+      }
       setTextDrag(null);
       return;
     }
@@ -562,7 +604,10 @@ export function PageCanvas({
               ? boxX + boxWidth
               : boxX + boxWidth / 2;
         const lineHeightMm = typography.fontSizeMm * typography.lineHeight;
-        const lines = text.content.split('\n');
+        const lines = wrapText(text.content, {
+          widthMm: boxWidth,
+          fontSizeMm: typography.fontSizeMm,
+        });
         return (
           <g key={text.id}>
             {isSelected && (
@@ -590,6 +635,18 @@ export function PageCanvas({
                   vectorEffect="non-scaling-stroke"
                   style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
                   onPointerDown={(event) => beginTextDrag(event, text)}
+                />
+                <rect
+                  x={boxX + boxWidth - handleSize}
+                  y={boxY + box.height / 2 - handleSize / 2}
+                  width={handleSize}
+                  height={handleSize}
+                  fill="var(--color-accent)"
+                  stroke="var(--color-background-card)"
+                  strokeWidth={strokeWidth}
+                  vectorEffect="non-scaling-stroke"
+                  style={{ cursor: 'ew-resize' }}
+                  onPointerDown={(event) => beginTextDrag(event, text, 'resize')}
                 />
               </>
             )}

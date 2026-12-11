@@ -23,6 +23,7 @@ import type {
   TextDetail,
 } from '@/lib/albums/types';
 import type { AssetSummary } from '@/lib/assets/types';
+import { wrapText } from '@/lib/text/wrap';
 
 import { clampFrameToPage, framePhotoSizeMm, roundMm, type NormalizedRect } from './geometry';
 
@@ -217,7 +218,14 @@ export function Inspector({
                 };
 
                 const boxWidth = text.width ?? 1;
-                const boxHeight = text.height ?? 0.08;
+                const widthMm = boxWidth * pageWidth;
+                const wrappedLines = wrapText(text.content, {
+                  widthMm,
+                  fontSizeMm: typography.fontSizeMm,
+                });
+                const boxHeight =
+                  (wrappedLines.length * typography.fontSizeMm * typography.lineHeight) /
+                  pageHeight;
                 const positionX = text.positionX ?? 0;
                 const positionY = text.positionY ?? 0;
                 const xCenter = (1 - boxWidth) / 2;
@@ -284,6 +292,20 @@ export function Inspector({
                           max={3}
                           step={0.1}
                           onChange={(value) => patchTypography({ lineHeight: value })}
+                        />
+                        <NumberInput
+                          label={t('designer.text.width')}
+                          size="sm"
+                          value={roundTenth(widthMm)}
+                          min={10}
+                          max={roundMm(pageWidth)}
+                          step={1}
+                          units={t('designer.inspector.mm')}
+                          onChange={(value) =>
+                            onPatchText(text.id, {
+                              width: Math.min(1, Math.max(10 / pageWidth, value / pageWidth)),
+                            })
+                          }
                         />
                       </Grid>
                       <Grid columns={{ minWidth: 140, max: 2 }} gap={2}>

@@ -7,6 +7,7 @@ import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, PDFName, PDFString, rgb, type PDFFont } from 'pdf-lib';
 
 import type { AlbumDetail, AlbumPageDetail } from '@/lib/albums/types';
+import { wrapText } from '@/lib/text/wrap';
 
 import { iccProfile } from './color';
 import type { ExportColorSpace } from './job-types';
@@ -125,7 +126,10 @@ async function drawPageTexts(page: AlbumPageDetail, context: DrawTextContext): P
     const boxWidth = (text.width ?? 1) * context.pageWidthMm * ptPerMm;
     const font = await fontFor(context, typography.fontFamily);
     const color = hexColor(typography.color);
-    const lines = text.content.split('\n');
+    const lines = wrapText(text.content, {
+      widthMm: (text.width ?? 1) * context.pageWidthMm,
+      fontSizeMm: typography.fontSizeMm,
+    });
     for (const [index, line] of lines.entries()) {
       if (!line) continue;
       const width = font.widthOfTextAtSize(line, fontSize);

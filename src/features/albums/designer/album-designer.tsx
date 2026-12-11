@@ -224,9 +224,9 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
 
   function commitTextPosition(
     textId: string,
-    position: { positionX: number; positionY: number },
+    patch: { positionX?: number; positionY?: number; width?: number },
   ): void {
-    patchText(textId, position);
+    patchText(textId, patch);
   }
 
   function removeText(textId: string): void {
@@ -577,14 +577,16 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
                   onCommitText={commitTextPosition}
                 />
               ) : (
-                <VStack gap={3} padding={8} hAlign="center">
-                  <StudioIcon name="album" size="lg" color="secondary" />
-                  <Text weight="semibold">{t('designer.pages.empty')}</Text>
-                  <Button
-                    label={t('designer.pages.addFirst')}
-                    variant="primary"
-                    onClick={() => void handleAddPage()}
-                  />
+                <VStack width="100%" justify="center" align="center" style={{ flex: 1 }}>
+                  <VStack gap={3} padding={8} hAlign="center">
+                    <StudioIcon name="album" size="lg" color="secondary" />
+                    <Text weight="semibold">{t('designer.pages.empty')}</Text>
+                    <Button
+                      label={t('designer.pages.addFirst')}
+                      variant="primary"
+                      onClick={() => void handleAddPage()}
+                    />
+                  </VStack>
                 </VStack>
               )}
             </VStack>

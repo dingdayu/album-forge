@@ -5,6 +5,7 @@ import sharp from 'sharp';
 import type { AlbumDetail, AlbumPageDetail } from '@/lib/albums/types';
 import { editRecipeV1Schema, defaultEditRecipe, type EditRecipeV1 } from '@/lib/edit/recipe';
 import { renderEditedImage } from '@/lib/edit/render';
+import { wrapText } from '@/lib/text/wrap';
 import { AppError } from '@/lib/errors';
 import type { ExportColorSpace } from './job-types';
 import type { ExportPageRender } from './types';
@@ -97,7 +98,10 @@ export function buildTextOverlaySvg(
       alignment === 'left' ? boxX : alignment === 'right' ? boxX + boxWidth : boxX + boxWidth / 2;
     const fontSize = typography.fontSizeMm * pxPerMm;
     const lineHeight = fontSize * typography.lineHeight;
-    const lines = text.content.split('\n');
+    const lines = wrapText(text.content, {
+      widthMm: (text.width ?? 1) * page.pageWidthMm,
+      fontSizeMm: typography.fontSizeMm,
+    });
     const tspans = lines
       .map(
         (line, index) =>
