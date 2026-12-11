@@ -595,7 +595,6 @@ export function PageCanvas({
         const boxX = positionX * pageWidth;
         const boxY = positionY * pageHeight;
         const alignment = text.alignment ?? 'left';
-        const lineHeightMm = layout.fontSizeMm * layout.typography.lineHeight;
         const lineX = (widthMm: number): number =>
           alignment === 'left'
             ? boxX
@@ -669,6 +668,11 @@ export function PageCanvas({
                 />
               </>
             )}
+            <defs>
+              <clipPath id={`text-clip-${page.id}-${text.id}`}>
+                <rect x={boxX} y={boxY} width={boxWidth} height={boxHeight} />
+              </clipPath>
+            </defs>
             <text
               x={boxX}
               y={boxY}
@@ -679,24 +683,32 @@ export function PageCanvas({
               fontStyle={layout.typography.italic ? 'italic' : undefined}
               dominantBaseline="hanging"
               xmlSpace="preserve"
+              clipPath={`url(#text-clip-${page.id}-${text.id})`}
               pointerEvents="auto"
               style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
               onPointerDown={(event) => beginTextDrag(event, text)}
               onClick={() => onSelectText(text.id)}
             >
-              {layout.lines.map((line, lineIndex) =>
-                line.segments.map((segment, segmentIndex) => (
+              {layout.lines.map((line, lineIndex) => {
+                const lineY =
+                  boxY +
+                  layout.lines
+                    .slice(0, lineIndex)
+                    .reduce((total, previous) => total + previous.heightMm, 0);
+                return line.segments.map((segment, segmentIndex) => (
                   <tspan
                     key={`${lineIndex}-${segmentIndex}`}
                     x={segmentIndex === 0 ? lineX(line.widthMm) : undefined}
-                    y={boxY + lineIndex * lineHeightMm}
+                    y={lineY}
+                    fill={segment.color ?? layout.typography.color}
+                    fontSize={segment.fontSizeMm ?? layout.fontSizeMm}
                     fontWeight={segment.bold || layout.typography.bold ? 'bold' : undefined}
                     fontStyle={segment.italic || layout.typography.italic ? 'italic' : undefined}
                   >
                     {segment.text}
                   </tspan>
-                )),
-              )}
+                ));
+              })}
             </text>
           </g>
         );

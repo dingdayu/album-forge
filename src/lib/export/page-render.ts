@@ -69,13 +69,25 @@ export function buildTextOverlaySvg(
     const boxWidth = widthMm * pxPerMm;
     const alignment = text.alignment ?? 'left';
     const fontSize = fontSizeMm * pxPerMm;
-    const lineHeight = fontSize * typography.lineHeight;
     const lines = wrapRichText(parseRichText(text.content), {
       widthMm,
       fontSizeMm,
+      lineHeight: typography.lineHeight,
     });
+    const clipId = `text-clip-${text.id}`;
+    const boxHeightMm =
+      storedHeightMm ??
+      Math.max(
+        fontSizeMm,
+        lines.reduce((total, line) => total + line.heightMm, 0),
+      );
     const tspans = lines
       .flatMap((line, lineIndex) => {
+        const lineY =
+          boxY +
+          lines
+            .slice(0, lineIndex)
+            .reduce((total, previous) => total + previous.heightMm * pxPerMm, 0);
         const lineX =
           alignment === 'left'
             ? boxX
@@ -85,7 +97,9 @@ export function buildTextOverlaySvg(
         return line.segments.map(
           (segment, segmentIndex) =>
             `<tspan${segmentIndex === 0 ? ` x="${pixel(lineX)}"` : ''} y="${pixel(
-              boxY + lineIndex * lineHeight,
+              lineY,
+            )}" font-size="${pixel((segment.fontSizeMm ?? fontSizeMm) * pxPerMm)}" fill="${escapeXml(
+              segment.color ?? typography.color,
             )}"${segment.bold || typography.bold ? ' font-weight="bold"' : ''}${
               segment.italic || typography.italic ? ' font-style="italic"' : ''
             }>${escapeXml(segment.text)}</tspan>`,
@@ -94,11 +108,14 @@ export function buildTextOverlaySvg(
       .join('');
 
     elements.push(
+      `<defs><clipPath id="${clipId}"><rect x="${pixel(boxX)}" y="${pixel(
+        boxY,
+      )}" width="${pixel(boxWidth)}" height="${pixel(boxHeightMm * pxPerMm)}" /></clipPath></defs>`,
       `<text x="${pixel(boxX)}" y="${pixel(boxY)}" font-family="${escapeXml(
         typography.fontFamily,
       )}" font-size="${pixel(fontSize)}" fill="${escapeXml(
         typography.color,
-      )}" dominant-baseline="hanging" xml:space="preserve">${tspans}</text>`,
+      )}" dominant-baseline="hanging" xml:space="preserve" clip-path="url(#${clipId})">${tspans}</text>`,
     );
   }
 

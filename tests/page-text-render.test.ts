@@ -134,14 +134,22 @@ describe('text overlay SVG', () => {
     }
   });
 
-  it('renders inline bold and italic markup', () => {
+  it('renders inline bold, italic, colour and size markup', () => {
     const svg = buildTextOverlaySvg(
-      makePage([caption({ content: '**bold** and *soft*' })]),
+      makePage([caption({ content: '**bold** *soft* {c:#ff0000}red{/c} {s:8}large{/s}' })]),
       album,
       DPI,
     );
     expect(svg).toContain('font-weight="bold"');
     expect(svg).toContain('font-style="italic"');
+    expect(svg).toContain('fill="#ff0000"');
+    expect(svg).toContain(`font-size="${(8 * pxPerMm).toFixed(3)}"`);
+  });
+
+  it('clips text to the text box', () => {
+    const svg = buildTextOverlaySvg(makePage([caption({ content: 'overflow' })]), album, DPI);
+    expect(svg).toContain('<clipPath id="text-clip-text-1">');
+    expect(svg).toContain('clip-path="url(#text-clip-text-1)"');
   });
 
   it('auto-fits the font size to the text box', () => {

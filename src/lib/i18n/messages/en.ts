@@ -478,7 +478,8 @@ export const en = {
   'designer.text.bold': 'Bold',
   'designer.text.italic': 'Italic',
   'designer.text.autoFit': 'Auto-fit font size',
-  'designer.text.richHint': 'Use **bold** and *italic* markers inside the text.',
+  'designer.text.richHint':
+    'Use **bold**, *italic*, {c:#ff0000}colour{/c} and {s:8}size{/s} markers in the text.',
   'designer.zorder.title': 'Layer',
   'designer.zorder.front': 'Bring to front',
   'designer.zorder.forward': 'Bring forward',

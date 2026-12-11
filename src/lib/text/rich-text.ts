@@ -1,9 +1,15 @@
 /**
  * Lightweight inline rich text for album captions.
  *
- * `**text**` renders bold and `*text*` italic. Styling is stored in the text
- * content itself, so no schema change is needed. Whole-box emphasis lives in
- * the typography flags and is merged at render time.
+ * Supported inline syntax:
+ * - `**text**` bold
+ * - `*text*` italic
+ * - `{c:#ff0000}text{/c}` colour
+ * - `{s:8}text{/s}` font size in millimetres
+ *
+ * Styling is stored in the text content itself, so no schema change is needed.
+ * Whole-box emphasis/colour/size lives in the typography flags and is merged at
+ * render time.
  *
  * The wrapper and width estimator are shared by the canvas, JPEG proof and PDF
  * so line breaks stay consistent across outputs. Widths remain approximate
@@ -16,21 +22,44 @@ export interface RichSegment {
   text: string;
   bold: boolean;
   italic: boolean;
+  color: string | null;
+  /** Absolute font size override in millimetres, or null to use the box size. */
+  fontSizeMm: number | null;
 }
 
 export interface RichLine {
   segments: RichSegment[];
   widthMm: number;
+  /** Maximum run size on the line multiplied by the line-height factor. */
+  heightMm: number;
+}
+
+export interface RichWrapOptions extends WrapTextOptions {
+  lineHeight?: number;
 }
 
 const MAX_LINES = 500;
+const MAX_INLINE_FONT_MM = 100;
+
+function plainSegment(text: string): RichSegment {
+  return { text, bold: false, italic: false, color: null, fontSizeMm: null };
+}
+
+function sameStyle(left: RichSegment, right: RichSegment): boolean {
+  return (
+    left.bold === right.bold &&
+    left.italic === right.italic &&
+    left.color === right.color &&
+    left.fontSizeMm === right.fontSizeMm
+  );
+}
 
 function mergeSegments(segments: readonly RichSegment[]): RichSegment[] {
   const merged: RichSegment[] = [];
   for (const segment of segments) {
     if (segment.text.length === 0) continue;
     const last = merged[merged.length - 1];
-    if (last && last.bold === segment.bold && last.italic === segment.italic) {
+    if (last && sameStyle(last, segment)) {
       last.text += segment.text;
     } else {
       merged.push({ ...segment });
@@ -39,28 +68,135 @@ function mergeSegments(segments: readonly RichSegment[]): RichSegment[] {
   return merged;
 }
 
-/** Parse inline `**bold**` and `*italic*` markers into styled runs. */
-export function parseRichText(content: string): RichSegment[] {
+/** Split bold/italic markers, then recurse into colour/size tags. */
+function parseEmphasis(content: string, bold = false, italic = false): RichSegment[] {
   const segments: RichSegment[] = [];
-  const pattern = /(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g;
   let cursor = 0;
-  for (const match of content.matchAll(pattern)) {
-    const index = match.index ?? 0;
-    if (index > cursor) {
-      segments.push({ text: content.slice(cursor, index), bold: false, italic: false });
+  while (cursor < content.length) {
+    const boldStart = content.indexOf('**', cursor);
+    const italicStart = content.indexOf('*', cursor);
+    let start = -1;
+    let marker = '';
+    let toggles: { bold: boolean; italic: boolean } | null = null;
+
+    if (boldStart !== -1 && (italicStart === -1 || boldStart <= italicStart)) {
+      start = boldStart;
+      marker = '**';
+      toggles = { bold: !bold, italic };
+    } else if (italicStart !== -1) {
+      start = italicStart;
+      marker = '*';
+      toggles = { bold, italic: !italic };
     }
-    const token = match[0];
-    if (token.startsWith('**')) {
-      segments.push({ text: token.slice(2, -2), bold: true, italic: false });
-    } else {
-      segments.push({ text: token.slice(1, -1), bold: false, italic: true });
+
+    if (start === -1 || toggles === null) {
+      segments.push({
+        ...plainSegment(content.slice(cursor)),
+        bold,
+        italic,
+      });
+      break;
     }
-    cursor = index + token.length;
+
+    if (start > cursor) {
+      segments.push({ ...plainSegment(content.slice(cursor, start)), bold, italic });
+    }
+
+    const close = content.indexOf(marker, start + marker.length);
+    if (close === -1) {
+      segments.push({ ...plainSegment(content.slice(start)), bold, italic });
+      break;
+    }
+
+    const inner = content.slice(start + marker.length, close);
+    segments.push(...parseEmphasis(inner, toggles.bold, toggles.italic));
+    cursor = close + marker.length;
   }
-  if (cursor < content.length) {
-    segments.push({ text: content.slice(cursor), bold: false, italic: false });
+  return segments;
+}
+
+interface InlineStyle {
+  color: string | null;
+  fontSizeMm: number | null;
+}
+
+function parseColorSize(text: string, style: InlineStyle): RichSegment[] {
+  const segments: RichSegment[] = [];
+  let cursor = 0;
+  const pattern = /\{c:(#[0-9a-fA-F]{3,8})\}|\{s:([\d.]+)\}/g;
+
+  while (cursor < text.length) {
+    pattern.lastIndex = cursor;
+    const match = pattern.exec(text);
+    if (!match || match.index === undefined) {
+      segments.push(
+        ...mergeSegments([
+          {
+            ...plainSegment(text.slice(cursor)),
+            ...styleToSegment(style),
+          },
+        ]),
+      );
+      break;
+    }
+
+    const start = match.index;
+    if (start > cursor) {
+      segments.push({
+        ...plainSegment(text.slice(cursor, start)),
+        ...styleToSegment(style),
+      });
+    }
+
+    const isColor = Boolean(match[1]);
+    const closing = isColor ? '{/c}' : '{/s}';
+    const close = text.indexOf(closing, start + match[0].length);
+    if (close === -1) {
+      segments.push({
+        ...plainSegment(match[0]),
+        ...styleToSegment(style),
+      });
+      cursor = start + match[0].length;
+      continue;
+    }
+
+    const inner = text.slice(start + match[0].length, close);
+    const nextStyle: InlineStyle = isColor
+      ? { ...style, color: normalizeColor(match[1] ?? '') }
+      : { ...style, fontSizeMm: normalizeSize(match[2] ?? '') };
+    segments.push(...parseColorSize(inner, nextStyle));
+    cursor = close + closing.length;
   }
-  return mergeSegments(segments);
+
+  return segments;
+}
+
+function styleToSegment(style: InlineStyle): Pick<RichSegment, 'color' | 'fontSizeMm'> {
+  return { color: style.color, fontSizeMm: style.fontSizeMm };
+}
+
+function normalizeColor(value: string): string | null {
+  const color = value.trim().toLowerCase();
+  if (/^#[0-9a-f]{3}$/.test(color) || /^#[0-9a-f]{6}$/.test(color)) return color;
+  return null;
+}
+
+function normalizeSize(value: string): number | null {
+  const size = Number(value);
+  if (!Number.isFinite(size) || size <= 0 || size > MAX_INLINE_FONT_MM) return null;
+  return Math.round(size * 10) / 10;
+}
+
+export function parseRichText(content: string): RichSegment[] {
+  const styled = parseColorSize(content, { color: null, fontSizeMm: null });
+  const runs = styled.flatMap((segment) =>
+    parseEmphasis(segment.text, segment.bold, segment.italic).map((run) => ({
+      ...run,
+      color: segment.color,
+      fontSizeMm: segment.fontSizeMm,
+    })),
+  );
+  return mergeSegments(runs);
 }
 
 export function richTextPlainText(content: string): string {
@@ -73,51 +209,99 @@ function styleFactor(bold: boolean, italic: boolean): number {
   return (bold ? 1.05 : 1) * (italic ? 1.02 : 1);
 }
 
+function segmentWidthMm(segment: RichSegment, baseFontSizeMm: number): number {
+  const size = segment.fontSizeMm ?? baseFontSizeMm;
+  if (!Number.isFinite(size) || size <= 0) return 0;
+  const factor = styleFactor(segment.bold, segment.italic);
+  let em = 0;
+  for (const char of segment.text) {
+    em += charWidthEm(char) * factor;
+  }
+  return em * size;
+}
+
 export function measureRichWidthMm(segments: readonly RichSegment[], fontSizeMm: number): number {
   if (!Number.isFinite(fontSizeMm) || fontSizeMm <= 0) return 0;
-  let em = 0;
-  for (const segment of segments) {
-    const factor = styleFactor(segment.bold, segment.italic);
-    for (const char of segment.text) {
-      em += charWidthEm(char) * factor;
-    }
-  }
-  return em * fontSizeMm;
+  return segments.reduce((total, segment) => total + segmentWidthMm(segment, fontSizeMm), 0);
 }
 
 type Token =
-  | { type: 'word' | 'char' | 'space'; text: string; bold: boolean; italic: boolean }
-  | { type: 'newline'; text: '\n'; bold: boolean; italic: boolean };
+  | {
+      type: 'word' | 'char' | 'space';
+      text: string;
+      bold: boolean;
+      italic: boolean;
+      color: string | null;
+      fontSizeMm: number | null;
+    }
+  | { type: 'newline'; text: '\n'; bold: boolean; italic: boolean; color: null; fontSizeMm: null };
 
 function tokenize(segments: readonly RichSegment[]): Token[] {
   const tokens: Token[] = [];
   for (const segment of segments) {
     let word = '';
-    let wordBold = segment.bold;
-    let wordItalic = segment.italic;
+    let wordStyle = {
+      bold: segment.bold,
+      italic: segment.italic,
+      color: segment.color,
+      fontSizeMm: segment.fontSizeMm,
+    };
     const flush = (): void => {
       if (word) {
-        tokens.push({ type: 'word', text: word, bold: wordBold, italic: wordItalic });
+        tokens.push({ type: 'word', text: word, ...wordStyle });
         word = '';
       }
     };
     for (const char of segment.text) {
       if (char === '\n') {
         flush();
-        tokens.push({ type: 'newline', text: '\n', bold: segment.bold, italic: segment.italic });
+        tokens.push({
+          type: 'newline',
+          text: '\n',
+          bold: segment.bold,
+          italic: segment.italic,
+          color: null,
+          fontSizeMm: null,
+        });
         continue;
       }
       const codePoint = char.codePointAt(0) ?? 0;
       if (/\s/u.test(char)) {
         flush();
-        tokens.push({ type: 'space', text: char, bold: segment.bold, italic: segment.italic });
+        tokens.push({
+          type: 'space',
+          text: char,
+          bold: segment.bold,
+          italic: segment.italic,
+          color: segment.color,
+          fontSizeMm: segment.fontSizeMm,
+        });
       } else if (isCjkCodePoint(codePoint)) {
         flush();
-        tokens.push({ type: 'char', text: char, bold: segment.bold, italic: segment.italic });
+        tokens.push({
+          type: 'char',
+          text: char,
+          bold: segment.bold,
+          italic: segment.italic,
+          color: segment.color,
+          fontSizeMm: segment.fontSizeMm,
+        });
       } else {
-        if (word && (wordBold !== segment.bold || wordItalic !== segment.italic)) flush();
-        wordBold = segment.bold;
-        wordItalic = segment.italic;
+        if (
+          word &&
+          (wordStyle.bold !== segment.bold ||
+            wordStyle.italic !== segment.italic ||
+            wordStyle.color !== segment.color ||
+            wordStyle.fontSizeMm !== segment.fontSizeMm)
+        ) {
+          flush();
+        }
+        wordStyle = {
+          bold: segment.bold,
+          italic: segment.italic,
+          color: segment.color,
+          fontSizeMm: segment.fontSizeMm,
+        };
         word += char;
       }
     }
@@ -126,13 +310,25 @@ function tokenize(segments: readonly RichSegment[]): Token[] {
   return tokens;
 }
 
-function appendSegment(line: RichSegment[], text: string, bold: boolean, italic: boolean): void {
-  if (!text) return;
+function appendToken(line: RichSegment[], token: Token): void {
+  if (!token.text) return;
   const last = line[line.length - 1];
-  if (last && last.bold === bold && last.italic === italic) {
-    last.text += text;
+  if (
+    last &&
+    last.bold === token.bold &&
+    last.italic === token.italic &&
+    last.color === token.color &&
+    last.fontSizeMm === token.fontSizeMm
+  ) {
+    last.text += token.text;
   } else {
-    line.push({ text, bold, italic });
+    line.push({
+      text: token.text,
+      bold: token.bold,
+      italic: token.italic,
+      color: token.color,
+      fontSizeMm: token.fontSizeMm,
+    });
   }
 }
 
@@ -148,30 +344,56 @@ function trimLine(line: RichSegment[]): RichSegment[] {
   return trimmed;
 }
 
-function tokenWidthMm(token: Token, fontSizeMm: number): number {
-  return measureRichWidthMm(
-    [{ text: token.text, bold: token.bold, italic: token.italic }],
-    fontSizeMm,
+function tokenWidthMm(token: Token, baseFontSizeMm: number): number {
+  return segmentWidthMm(
+    {
+      text: token.text,
+      bold: token.bold,
+      italic: token.italic,
+      color: token.color,
+      fontSizeMm: token.fontSizeMm,
+    },
+    baseFontSizeMm,
   );
+}
+
+function lineMetrics(
+  segments: readonly RichSegment[],
+  baseFontSizeMm: number,
+  lineHeight: number,
+): { widthMm: number; heightMm: number } {
+  const sizes = segments.map((segment) => segment.fontSizeMm ?? baseFontSizeMm);
+  const maxSize = sizes.length > 0 ? Math.max(...sizes) : baseFontSizeMm;
+  return {
+    widthMm: measureRichWidthMm(segments, baseFontSizeMm),
+    heightMm: maxSize * lineHeight,
+  };
 }
 
 /** Wrap styled runs into lines that fit the box width. */
 export function wrapRichText(
   segments: readonly RichSegment[],
-  options: WrapTextOptions,
+  options: RichWrapOptions,
 ): RichLine[] {
   const { widthMm, fontSizeMm } = options;
+  const lineHeight =
+    options.lineHeight !== undefined &&
+    Number.isFinite(options.lineHeight) &&
+    options.lineHeight > 0
+      ? options.lineHeight
+      : 1.2;
   if (
     !Number.isFinite(widthMm) ||
     widthMm <= 0 ||
     !Number.isFinite(fontSizeMm) ||
     fontSizeMm <= 0
   ) {
-    const lines = richTextPlainTextSegments(segments).split(/\r?\n/);
-    return lines.map((text) => ({
-      segments: text ? [{ text, bold: false, italic: false }] : [],
-      widthMm: measureRichWidthMm([{ text, bold: false, italic: false }], fontSizeMm),
-    }));
+    return richTextPlainTextSegments(segments)
+      .split(/\r?\n/)
+      .map((text) => {
+        const lineSegments = text ? [plainSegment(text)] : [];
+        return { segments: lineSegments, ...lineMetrics(lineSegments, fontSizeMm, lineHeight) };
+      });
   }
 
   const tokens = tokenize(segments);
@@ -181,13 +403,13 @@ export function wrapRichText(
 
   const pushLine = (): void => {
     const trimmed = trimLine(line);
-    lines.push({ segments: trimmed, widthMm: measureRichWidthMm(trimmed, fontSizeMm) });
+    lines.push({ segments: trimmed, ...lineMetrics(trimmed, fontSizeMm, lineHeight) });
     line = [];
     lineWidth = 0;
   };
 
-  const appendToken = (token: Token): void => {
-    appendSegment(line, token.text, token.bold, token.italic);
+  const addToken = (token: Token): void => {
+    appendToken(line, token);
     lineWidth += tokenWidthMm(token, fontSizeMm);
   };
 
@@ -200,20 +422,20 @@ export function wrapRichText(
     if (token.type === 'space' && lineWidth === 0) continue;
     const width = tokenWidthMm(token, fontSizeMm);
     if (lineWidth + width <= widthMm + 1e-9) {
-      appendToken(token);
+      addToken(token);
       continue;
     }
     if (line.length > 0) pushLine();
     if (token.type === 'space' || lines.length >= MAX_LINES) continue;
     if (width <= widthMm + 1e-9) {
-      appendToken(token);
+      addToken(token);
       continue;
     }
     // A word or character wider than the box: split it character by character.
     for (const char of token.text) {
       const charWidth = tokenWidthMm({ ...token, text: char }, fontSizeMm);
       if (lineWidth > 0 && lineWidth + charWidth > widthMm + 1e-9) pushLine();
-      appendSegment(line, char, token.bold, token.italic);
+      appendToken(line, { ...token, text: char });
       lineWidth += charWidth;
     }
   }
@@ -235,10 +457,10 @@ export interface FitRichTextOptions {
 }
 
 /**
- * Largest font size whose wrapped text fits the box width and height.
+ * Largest base font size whose wrapped text fits the box width and height.
  *
+ * Explicit inline sizes are absolute, so they do not shrink with the base size.
  * Binary search keeps this cheap enough to run while dragging a resize handle.
- * A minimum of 1 mm is returned even for an impossible box.
  */
 export function fitRichTextFontSize(content: string, options: FitRichTextOptions): number {
   const min = options.minFontSizeMm ?? 1;
@@ -249,8 +471,13 @@ export function fitRichTextFontSize(content: string, options: FitRichTextOptions
   const lineHeight = options.lineHeight > 0 ? options.lineHeight : 1.2;
 
   const fits = (size: number): boolean => {
-    const lines = wrapRichText(segments, { widthMm: options.widthMm, fontSizeMm: size });
-    if (lines.length * size * lineHeight > options.heightMm + 1e-6) return false;
+    const lines = wrapRichText(segments, {
+      widthMm: options.widthMm,
+      fontSizeMm: size,
+      lineHeight,
+    });
+    const height = lines.reduce((total, line) => total + line.heightMm, 0);
+    if (height > options.heightMm + 1e-6) return false;
     return lines.every((line) => line.widthMm <= options.widthMm + 1e-6);
   };
 

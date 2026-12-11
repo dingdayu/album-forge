@@ -461,7 +461,8 @@ export const zhCN: Messages = {
   'designer.text.bold': '粗体',
   'designer.text.italic': '斜体',
   'designer.text.autoFit': '自动适配字号',
-  'designer.text.richHint': '文字中可使用 **粗体** 与 *斜体* 标记。',
+  'designer.text.richHint':
+    '文字中可使用 **粗体**、*斜体*、{c:#ff0000}颜色{/c} 与 {s:8}字号{/s} 标记。',
   'designer.zorder.title': '层级',
   'designer.zorder.front': '置顶',
   'designer.zorder.forward': '上移',

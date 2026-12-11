@@ -10,11 +10,20 @@ import {
 describe('rich text parsing', () => {
   it('parses bold and italic markers into runs', () => {
     expect(parseRichText('a **bold** and *soft* end')).toEqual([
-      { text: 'a ', bold: false, italic: false },
-      { text: 'bold', bold: true, italic: false },
-      { text: ' and ', bold: false, italic: false },
-      { text: 'soft', bold: false, italic: true },
-      { text: ' end', bold: false, italic: false },
+      { text: 'a ', bold: false, italic: false, color: null, fontSizeMm: null },
+      { text: 'bold', bold: true, italic: false, color: null, fontSizeMm: null },
+      { text: ' and ', bold: false, italic: false, color: null, fontSizeMm: null },
+      { text: 'soft', bold: false, italic: true, color: null, fontSizeMm: null },
+      { text: ' end', bold: false, italic: false, color: null, fontSizeMm: null },
+    ]);
+  });
+
+  it('parses inline colour and font size tags', () => {
+    expect(parseRichText('a {c:#ff0000}red{/c} {s:8}small{/s}')).toEqual([
+      { text: 'a ', bold: false, italic: false, color: null, fontSizeMm: null },
+      { text: 'red', bold: false, italic: false, color: '#ff0000', fontSizeMm: null },
+      { text: ' ', bold: false, italic: false, color: null, fontSizeMm: null },
+      { text: 'small', bold: false, italic: false, color: null, fontSizeMm: 8 },
     ]);
   });
 

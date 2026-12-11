@@ -197,10 +197,11 @@ export function Inspector({
                 const wrappedLines = wrapRichText(parseRichText(text.content), {
                   widthMm,
                   fontSizeMm: effectiveSizeMm,
+                  lineHeight: typography.lineHeight,
                 });
                 const contentHeightMm = Math.max(
                   effectiveSizeMm,
-                  wrappedLines.length * effectiveSizeMm * typography.lineHeight,
+                  wrappedLines.reduce((total, line) => total + line.heightMm, 0),
                 );
                 const boxHeightMm = storedHeightMm ?? contentHeightMm;
                 const boxHeight = boxHeightMm / pageHeight;

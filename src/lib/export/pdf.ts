@@ -4,7 +4,21 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import fontkit from '@pdf-lib/fontkit';
-import { PDFDocument, PDFName, PDFString, degrees, rgb, type PDFFont } from 'pdf-lib';
+import {
+  PDFDocument,
+  PDFName,
+  PDFString,
+  clip,
+  closePath,
+  degrees,
+  endPath,
+  lineTo,
+  moveTo,
+  popGraphicsState,
+  pushGraphicsState,
+  rgb,
+  type PDFFont,
+} from 'pdf-lib';
 
 import type { AlbumDetail, AlbumPageDetail } from '@/lib/albums/types';
 import { parseRichText, wrapRichText } from '@/lib/text/rich-text';
@@ -94,7 +108,6 @@ async function drawPageTexts(page: AlbumPageDetail, context: DrawTextContext): P
       storedHeightMm ?? context.pageHeightMm * 0.1,
     );
     const fontSize = fontSizeMm * ptPerMm;
-    const lineHeight = fontSize * typography.lineHeight;
     const boxLeft = (context.bleedMm + (text.positionX ?? 0) * context.pageWidthMm) * ptPerMm;
     const boxTop =
       context.bleedMm * ptPerMm +
@@ -102,12 +115,40 @@ async function drawPageTexts(page: AlbumPageDetail, context: DrawTextContext): P
         ptPerMm;
     const boxWidth = widthMm * ptPerMm;
     const font = await fontFor(context, typography.fontFamily);
-    const color = hexColor(typography.color);
-    const lines = wrapRichText(parseRichText(text.content), { widthMm, fontSizeMm });
-    for (const [index, line] of lines.entries()) {
-      if (line.segments.length === 0) continue;
+    const lines = wrapRichText(parseRichText(text.content), {
+      widthMm,
+      fontSizeMm,
+      lineHeight: typography.lineHeight,
+    });
+    const boxHeightMm =
+      storedHeightMm ??
+      Math.max(
+        fontSizeMm,
+        lines.reduce((total, line) => total + line.heightMm, 0),
+      );
+    const boxHeight = boxHeightMm * ptPerMm;
+
+    pdfPage.pushOperators(
+      pushGraphicsState(),
+      moveTo(boxLeft, boxTop - boxHeight),
+      lineTo(boxLeft + boxWidth, boxTop - boxHeight),
+      lineTo(boxLeft + boxWidth, boxTop),
+      lineTo(boxLeft, boxTop),
+      closePath(),
+      clip(),
+      endPath(),
+    );
+
+    let lineOffset = 0;
+    for (const line of lines) {
+      if (line.segments.length === 0) {
+        lineOffset += line.heightMm * ptPerMm;
+        continue;
+      }
       const lineWidth = line.segments.reduce(
-        (total, segment) => total + font.widthOfTextAtSize(segment.text, fontSize),
+        (total, segment) =>
+          total +
+          font.widthOfTextAtSize(segment.text, (segment.fontSizeMm ?? fontSizeMm) * ptPerMm),
         0,
       );
       let cursor =
@@ -116,34 +157,43 @@ async function drawPageTexts(page: AlbumPageDetail, context: DrawTextContext): P
           : text.alignment === 'center'
             ? boxLeft + boxWidth / 2 - lineWidth / 2
             : boxLeft;
-      const y = boxTop - fontSize * 0.82 - index * lineHeight;
+      const lineFontSize = Math.max(
+        fontSize,
+        ...line.segments.map((segment) => (segment.fontSizeMm ?? fontSizeMm) * ptPerMm),
+      );
+      const y = boxTop - lineFontSize * 0.82 - lineOffset;
       for (const segment of line.segments) {
         if (segment.text.length > 0) {
+          const size = (segment.fontSizeMm ?? fontSizeMm) * ptPerMm;
+          const color = hexColor(segment.color ?? typography.color);
           const bold = segment.bold || typography.bold;
           const italic = segment.italic || typography.italic;
           const skew = italic ? degrees(12) : undefined;
           pdfPage.drawText(segment.text, {
             x: cursor,
             y,
-            size: fontSize,
+            size,
             font,
             color,
             xSkew: skew,
           });
           if (bold) {
             pdfPage.drawText(segment.text, {
-              x: cursor + Math.max(0.05, fontSize * 0.01),
+              x: cursor + Math.max(0.05, size * 0.01),
               y,
-              size: fontSize,
+              size,
               font,
               color,
               xSkew: skew,
             });
           }
-          cursor += font.widthOfTextAtSize(segment.text, fontSize);
+          cursor += font.widthOfTextAtSize(segment.text, size);
         }
       }
+      lineOffset += line.heightMm * ptPerMm;
     }
+
+    pdfPage.pushOperators(popGraphicsState());
   }
 }
 
