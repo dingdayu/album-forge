@@ -23,22 +23,26 @@ what still needs a product or print decision.
 - Canvas text dragging with edge/centre snapping to the page, safe margin,
   frames and other texts, plus inspector alignment to the page (left/centre/
   right, top/middle/bottom). Frame moves use the same snap targets.
-- Text width is editable in millimetres and by a right-edge resize handle;
-  wrapped lines are shared by the canvas, JPEG proof and vector PDF renderers.
-- Frame alignment to page edges/centre and equal-gap horizontal/vertical
-  distribution from the toolbar above the canvas.
+- Text width and height are editable in millimetres and by three resize
+  handles. Wrapped lines are shared by the canvas, JPEG proof and vector PDF.
+- Inline `**bold**` / `*italic*` markup, whole-box bold/italic, auto-fit font
+  size, and per-text z-order (front/forward/backward/back).
+- Frame multi-select (shift-click), alignment to page edges/centre and equal-gap
+  horizontal/vertical distribution over the selection or the whole page.
+- Per-frame z-order controls.
 
 ### Still missing
 
-- No rich text, bold/italic, auto-fit or z-order controls; text can still overflow
-  the page when resized beyond the bottom edge.
+- Rich text is limited to inline bold/italic and whole-box colour/size; per-run
+  colour or size is not implemented. Text can overflow the page when resized
+  beyond the bottom edge.
 - PDF text is now drawn as **vector text with embedded fonts**; page JPEG
   downloads still contain the raster proof overlay.
 - Generic text without a family still falls back to Helvetica/DejaVu; only
   captions/titles use the bundled fonts.
 - Browser first load of Ma Shan Zheng is ~5.6 MB; no subsetting/woff2 yet.
 
-Priority: **P1** (rich text and z-order are the next steps).
+Priority: **P1** (per-run rich text and resize snapping are the next steps).
 
 ## 2. ICC, CMYK and PDF/X
 
@@ -136,7 +140,7 @@ Priority: **P2** (basic marks/bleed done; printer-specific marks later).
 
 ### P1 — product completion
 
-- Rich text, bold/italic, z-order and resize snapping.
+- Per-run colour/size rich text, resize snapping.
 - PDF/X-4 metadata/preflight and CMYK profiles (sRGB output intent is done).
 - Durable batch queue / multi-worker if deployment needs it; pause mid-item.
 - Export stale-running recovery/lease heartbeats.
@@ -191,8 +195,8 @@ Priority: **4-inch sync and background export are done**; streaming ZIP is P2.
 
 ## Verification baseline
 
-- `npm test`: **347 tests / 35 files**, including export-job formats, crop-mark/
-  bleed, PDF boxes, text editing/wrapping, snapping, alignment and photo ZIP
-  coverage.
+- `npm test`: **356 tests / 37 files**, including export-job formats, crop-mark/
+  bleed, PDF boxes, text editing/wrapping/rich text, snapping, alignment,
+  z-order and photo ZIP coverage.
 - `format:check`, `lint`, `typecheck`, `build` pass on the current tree.
 - Docker image build not yet verified (no daemon in this environment).

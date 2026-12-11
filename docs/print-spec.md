@@ -495,6 +495,16 @@ The `album-33-nine-grid-4cun` template uses exactly these 76.2 × 101.6 mm
 openings, so the designer shows the print crop directly. Both the synchronous
 endpoint and the background `images` export job produce the same JPEGs and ZIP.
 
+### Text layout, rich text and auto-fit
+
+Text boxes store a normalized width and height in millimetres. The shared
+wrapper (`src/lib/text/wrap.ts` and `rich-text.ts`) breaks lines with a
+font-independent width estimate; the canvas, JPEG proof and vector PDF all use
+the same result. Inline `**bold**` and `*italic*` markers are rendered as styled
+runs, whole-box emphasis is stored in typography, and `autoFit` derives the font
+size from the box width/height. Text z-order is stored in the typography JSON;
+frame z-order uses `photo_frames.z_index`.
+
 ## 8. Validation checklist for a template
 
 A template is printable only when all of these pass:
