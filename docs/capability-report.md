@@ -2,6 +2,11 @@
 
 > Audit date: **2026-12-02** · App version `0.1.0` · Phase 3 increment landed.
 >
+> **2026-12-11 update:** the built-in library is now 9 templates (including the
+> 33 × 33.9 cm nine-grid), `/templates` is a working gallery, the text editor
+> exposes colour and line height, and individual 4-inch/4R photo prints export
+> as a per-frame JPG ZIP.
+>
 > This replaces the Phase 1/2 capability audit. The Phase 1 foundation is
 > recorded in [phase-1-report.md](./phase-1-report.md); Phase 3 contracts are in
 > [phase-3-plan.md](./phase-3-plan.md).
@@ -59,21 +64,22 @@ Status: **Implemented** (runs today) · **Foundation** (data/primitive only) ·
 
 ### 2.3 Albums and designer
 
-| Capability                                | Status      | Evidence                                            |
-| ----------------------------------------- | ----------- | --------------------------------------------------- |
-| Project CRUD + list                       | Implemented | `/api/v1/albums`, `src/lib/albums/**`               |
-| Page create/delete/reorder by renumbering | Implemented | `/api/v1/albums/{id}/pages`                         |
-| Template application                      | Implemented | 8 built-in templates, `src/lib/albums/templates.ts` |
-| Atomic frame/text replacement             | Implemented | transactional page PATCH                            |
-| Optimistic concurrency                    | Implemented | `revision` compare-and-set, `409 revision_conflict` |
-| Three-pane designer                       | Implemented | `src/features/albums/designer/**`                   |
-| Frame drag/resize + inspector             | Implemented | SVG canvas, millimetre inputs                       |
-| Undo/redo + debounced autosave            | Implemented | local history + revision-aware save                 |
-| Bleed/safe guides                         | Implemented | canvas overlays                                     |
-| Text placement/typography UI              | Implemented | designer text editor, bundled OFL font families     |
-| Snapping/alignment/distribution           | Not started | —                                                   |
-| Frame overlap validation                  | Not started | DB permits overlap                                  |
-| Custom template editor                    | Not started | built-ins only                                      |
+| Capability                                | Status      | Evidence                                                 |
+| ----------------------------------------- | ----------- | -------------------------------------------------------- |
+| Project CRUD + list                       | Implemented | `/api/v1/albums`, `src/lib/albums/**`                    |
+| Page create/delete/reorder by renumbering | Implemented | `/api/v1/albums/{id}/pages`                              |
+| Template application                      | Implemented | 9 built-in templates, `src/lib/albums/templates.ts`      |
+| Template gallery page                     | Implemented | `/templates`, `src/features/albums/template-gallery.tsx` |
+| Atomic frame/text replacement             | Implemented | transactional page PATCH                                 |
+| Optimistic concurrency                    | Implemented | `revision` compare-and-set, `409 revision_conflict`      |
+| Three-pane designer                       | Implemented | `src/features/albums/designer/**`                        |
+| Frame drag/resize + inspector             | Implemented | SVG canvas, millimetre inputs                            |
+| Undo/redo + debounced autosave            | Implemented | local history + revision-aware save                      |
+| Bleed/safe guides                         | Implemented | canvas overlays                                          |
+| Text placement/typography UI              | Implemented | designer text editor, bundled OFL font families          |
+| Snapping/alignment/distribution           | Not started | —                                                        |
+| Frame overlap validation                  | Not started | DB permits overlap                                       |
+| Custom template editor                    | Not started | built-ins only                                           |
 
 ### 2.4 Edit pipeline and proof
 
@@ -115,6 +121,7 @@ resampling, not a compliance claim.
 | Crop marks / bleed / boxes | Implemented | edge extend, PDF Media/Bleed/TrimBox  |
 | Export jobs                | Implemented | progress, cancel, retry, retention    |
 | Text/font rendering        | Implemented | canvas, raster JPEG, vector PDF text  |
+| Individual 4-inch/4R JPG   | Implemented | `/albums/{id}/photos/export` ZIP      |
 | sRGB ICC / output intent   | Implemented | page JPEG + PDF OutputIntent          |
 | CMYK profiles / PDF/X      | Partial     | generic CMYK + XMP; preflight pending |
 

@@ -26,26 +26,26 @@ capability detection. AI analysis is wired through the Vercel AI SDK and Mastra.
 > app port by default; database and RustFS ports are closed unless you explicitly
 > enable them.
 
-| Area              | State                                                                                        |
-| ----------------- | -------------------------------------------------------------------------------------------- |
-| Application shell | Next.js 16 App Router, Astryx 0.7.17 chocolate theme, System/Light/Dark, English/简体中文    |
-| Album designer    | Projects, pages, 8 built-in layouts, SVG canvas, frame drag/resize, undo/redo, autosave      |
-| Photo editor      | WebGL2 preview, rotation/flip/crop, look recipe, per-frame proof                             |
-| Smart Enhance     | Scene classification, recommended look/crop, editor suggestions, batch review                |
-| Print export      | Validation, 300 DPI JPEG/PDF, sRGB/CMYK, vector text, crop marks, PDF boxes, background jobs |
-| Edit pipeline     | 2560 px proxy, `EditRecipeV1`, WebGL2 preview, frame recipes, proof + ΔE00                   |
-| Database          | PostgreSQL 17, Drizzle schema, **11 tables**, five reviewed migrations                       |
-| Storage           | Local disk and S3-compatible (RustFS/MinIO/AWS) behind one interface                         |
-| Fonts             | Smiley Sans, Ma Shan Zheng, LXGW WenKai — SIL OFL 1.1; bundled and installed in Docker       |
-| Photo roots       | Read-only, allow-listed roots; traversal and symlink escape blocked                          |
-| APIs              | health, system, filesystem, assets, AI, albums/templates, print export, video/batch          |
-| Quality           | Production build, lint, typecheck; **317 Vitest tests** in 31 files                          |
-| Deployment        | Dockerfile, Compose (app + PostgreSQL + optional RustFS), `.env.example`, Makefile, CI       |
-| Photo library     | Uploads, root import, EXIF, thumbnails/previews, duplicate detection, grid, multi-select     |
-| Video moments     | Video import, poster, local analysis, audio/motion peaks, AI ranking, story pages            |
-| Video batch       | Folder scan/import, sequential queue, pause/resume/cancel/retry, per-item progress           |
-| Contact sheet     | Adaptive 2–9 frame grid with timestamp captions in canvas and print output                   |
-| Product workflows | PDF/X preflight, FOGRA profiles, QR video links, advanced retouch ahead                      |
+| Area              | State                                                                                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Application shell | Next.js 16 App Router, Astryx 0.7.19 chocolate theme, System/Light/Dark, English/简体中文                                  |
+| Album designer    | Projects, pages, 9 built-in layouts, SVG canvas, frame drag/resize, undo/redo, autosave                                    |
+| Photo editor      | WebGL2 preview, rotation/flip/crop, look recipe, per-frame proof                                                           |
+| Smart Enhance     | Scene classification, recommended look/crop, editor suggestions, batch review                                              |
+| Print export      | Validation, 300 DPI JPEG/PDF, sRGB/CMYK, vector text, crop marks, PDF boxes, background jobs, individual 4-inch/4R JPG ZIP |
+| Edit pipeline     | 2560 px proxy, `EditRecipeV1`, WebGL2 preview, frame recipes, proof + ΔE00                                                 |
+| Database          | PostgreSQL 17, Drizzle schema, **11 tables**, five reviewed migrations                                                     |
+| Storage           | Local disk and S3-compatible (RustFS/MinIO/AWS) behind one interface                                                       |
+| Fonts             | Smiley Sans, Ma Shan Zheng, LXGW WenKai — SIL OFL 1.1; bundled and installed in Docker                                     |
+| Photo roots       | Read-only, allow-listed roots; traversal and symlink escape blocked                                                        |
+| APIs              | health, system, filesystem, assets, AI, albums/templates, print export, video/batch                                        |
+| Quality           | Production build, lint, typecheck; **329 Vitest tests** in 32 files                                                        |
+| Deployment        | Dockerfile, Compose (app + PostgreSQL + optional RustFS), `.env.example`, Makefile, CI                                     |
+| Photo library     | Uploads, root import, EXIF, thumbnails/previews, duplicate detection, grid, multi-select                                   |
+| Video moments     | Video import, poster, local analysis, audio/motion peaks, AI ranking, story pages                                          |
+| Video batch       | Folder scan/import, sequential queue, pause/resume/cancel/retry, per-item progress                                         |
+| Contact sheet     | Adaptive 2–9 frame grid with timestamp captions in canvas and print output                                                 |
+| Product workflows | PDF/X preflight, FOGRA profiles, QR video links, advanced retouch ahead                                                    |
 
 Phase status: [roadmap.md](./docs/roadmap.md). Phase 1 details:
 [phase-1-report.md](./docs/phase-1-report.md). Current capability audit:
@@ -305,17 +305,20 @@ See [architecture.md](./docs/architecture.md) for the full boundary model and
 | Capability                                                          | Phase |
 | ------------------------------------------------------------------- | ----- |
 | Batch upload progress, direct S3 presign, streaming uploads         | 2/6   |
-| Canvas text selection/move, colour/line-height, wrapping/auto-fit   | 3     |
-| Snapping/alignment, custom template authoring and import/export     | 3     |
+| Canvas text selection/move, wrapping/auto-fit                       | 3     |
+| Snapping/alignment/distribution                                     | 3     |
+| Custom template authoring, import/export of template documents      | 3     |
 | PDF/X-4 preflight, FOGRA/GRACoL profiles, printer-specific marks    | 5     |
 | Contact-sheet `contain`/custom fit, QR video links                  | 5/6   |
 | Native video-input model adapter                                    | 6     |
 | Authentication, authorisation, audit, rate limits, backups, metrics | 6     |
 
-The library and album designer are functional; `/templates` remains an
-informational page until a template editor ships. AI analysis is opt-in and
-returns validated subjects/crop recommendations; it does not apply edits
-automatically.
+The library and album designer are functional; `/templates` is a live gallery of
+the built-in layouts and can start an album from any of them. A custom template
+editor and template document import/export are still ahead. AI analysis is
+opt-in and returns validated subjects/crop recommendations; it does not apply
+edits automatically. Individual photo prints are available from the export
+dialog (4-inch 76.2 × 101.6 mm or 4R), one JPG per placed frame in a ZIP.
 
 ## Documentation
 

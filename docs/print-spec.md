@@ -473,6 +473,24 @@ Current status:
 - not implemented: FOGRA/GRACoL/Japan Color profiles, PDF/X preflight and
   printer-specific marks.
 
+### Individual photo prints
+
+A second export mode prints each placed frame on its own photo paper instead of
+rendering the album page:
+
+| Item              | Value                                                                   |
+| ----------------- | ----------------------------------------------------------------------- |
+| 4-inch (China)    | 76.2 × 101.6 mm (3 × 4 in)                                              |
+| 4R                | 101.6 × 152.4 mm (4 × 6 in)                                             |
+| Pixels at 300 DPI | 900 × 1200 (4-inch portrait) / 1200 × 1800 (4R portrait)                |
+| Fit               | `cover`, centred; the frame recipe is applied from the original first   |
+| Output            | one sRGB JPEG per placement, DPI recorded in JPEG metadata, ZIP archive |
+| Naming            | `p<page>-f<frame>.jpg`, ordered by page and frame position              |
+
+`orientation=auto` follows the frame's physical aspect on the page. The album
+page and the individual print are therefore two renderings of the same frame;
+the print is not a crop of the page raster.
+
 ## 8. Validation checklist for a template
 
 A template is printable only when all of these pass:

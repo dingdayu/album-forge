@@ -2,7 +2,8 @@
 
 Six phases take AlbumForge from a validated foundation to a production print
 studio. Each phase ends with a demonstrable workflow, not just code. Status is
-as of **2026-12-02**.
+as of **2026-12-02**, with the 2026-12-11 template, text-style and
+individual-photo-export increment noted inline.
 
 Legend: `[x]` done · `[~]` partially done / pending verification · `[ ]` not
 started.
@@ -39,7 +40,7 @@ path.
 - [x] Health endpoints: live, ready (DB + storage, 200/503), version, system
       info, filesystem roots and entries.
 - [x] Structured pino logging with redaction.
-- [x] 317 Vitest tests across API, config, filesystem, storage, image pipeline,
+- [x] 329 Vitest tests across API, config, filesystem, storage, image pipeline,
       AI, print, edit recipe/ΔE, albums/templates, capabilities and designer
       geometry
       sandbox, local/S3 storage and print units (61 at Phase 1 sign-off, plus
@@ -57,7 +58,7 @@ path.
 | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `npm run build` succeeds                                                        | Met                                                                                             |
 | `npm run lint` and `npm run typecheck` succeed                                  | Met                                                                                             |
-| `npm run test` passes all tests                                                 | Met (317/317; 65 at Phase 1 sign-off, 61 at initial foundation)                                 |
+| `npm run test` passes all tests                                                 | Met (329/329; 65 at Phase 1 sign-off, 61 at initial foundation)                                 |
 | Migration applies to a real PostgreSQL 17 instance                              | Verified during Phase 1 validation (recorded 2026-12-01)                                        |
 | `/api/v1/health/live` returns 200 without dependencies                          | Met                                                                                             |
 | `/api/v1/health/ready` returns 200 when DB + storage are healthy, 503 otherwise | Met by implementation/tests; depends on running services                                        |
@@ -141,13 +142,14 @@ contracts are fixed in [phase-3-plan.md](./phase-3-plan.md).
   and archive remain.
 - [~] Page create/read/delete/reorder-by-renumber and template application
   implemented; page duplication remains.
-- [x] Eight code-defined built-in layouts: A4 and 12-inch grids, feature,
-      mixed, free-form and blank pages, with normalized frame geometry.
+- [x] Nine code-defined built-in layouts: A4 and 12-inch grids, the
+      33 × 33.9 cm nine-grid, feature, mixed, free-form and blank pages, with
+      normalized frame geometry.
 - [~] Canvas editor: drag, resize, lock, selection and millimetre inspector
   implemented; align, distribute, snap and z-order UI remain.
 - [x] Frame creation from normalized geometry with explicit `photo_*_mm`.
-- [~] Text elements are supported by the schema and page PATCH API; no text
-  editor UI yet.
+- [x] Text elements have a designer editor (content, font, size, colour, line
+      height, alignment, delete); canvas selection/drag remains.
 - [~] Debounced autosave, revision checks and a conflict notice implemented;
   merge UI remains.
 - [~] Undo/redo covers frame geometry and asset/lock changes (50 entries);

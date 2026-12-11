@@ -117,6 +117,7 @@ curl -s http://localhost:3000/api/v1
 | `POST`   | `/api/v1/albums/{id}/pages`          | Add a page, optionally from a template                 |
 | `PATCH`  | `/api/v1/albums/{id}/pages/{pageId}` | Replace page layout atomically                         |
 | `DELETE` | `/api/v1/albums/{id}/pages/{pageId}` | Delete and renumber pages                              |
+| `POST`   | `/api/v1/albums/{id}/photos/export`  | Export each placed photo as a 4-inch/4R JPG ZIP        |
 
 ### Video endpoints (v1)
 
@@ -171,6 +172,24 @@ curl -s -X POST http://localhost:3000/api/v1/albums/<album>/export \
 curl -s "http://localhost:3000/api/v1/albums/<album>/pages/<page>/render?dpi=300" \
   --output page.jpg
 ```
+
+### Individual photo prints
+
+```bash
+curl -s -X POST http://localhost:3000/api/v1/albums/<album>/photos/export \
+  -H 'Content-Type: application/json' \
+  -d '{"size":"4cun","orientation":"auto","dpi":300}' --output photos.zip
+```
+
+Each frame with a photograph becomes one JPEG, ordered by page and frame
+position (`p01-f01.jpg`, `p01-f02.jpg`, …). `size` is `4cun`
+(76.2 × 101.6 mm, the common Chinese 4-inch print) or `4r`
+(101.6 × 152.4 mm). `orientation` is `auto` (follow the frame), `portrait`, or
+`landscape`. Photos are cover-cropped into the paper, rendered from the original
+through the frame recipe, and the JPEG records the requested DPI. Empty frames
+are skipped; a photograph placed in several frames is exported once per
+placement. Response headers include `X-AlbumForge-Photos`,
+`X-AlbumForge-Pages` and `X-AlbumForge-Photo-Size`.
 
 ### Background export jobs
 

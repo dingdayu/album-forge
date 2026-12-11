@@ -1,6 +1,6 @@
 # Remaining tasks and current status
 
-Last checked: **2026-12-03**. This file is the working backlog after the video,
+Last checked: **2026-12-11**. This file is the working backlog after the video,
 font and print-export changes. It separates what is actually implemented from
 what still needs a product or print decision.
 
@@ -18,14 +18,13 @@ what still needs a product or print decision.
   runner (`/usr/share/fonts/albumforge`, `fc-cache -f`).
 - Export validation no longer warns that text is unrendered.
 - Designer text editing UI: add/edit content, font family (Ma Shan Zheng,
-  Smiley Sans, LXGW WenKai, sans/serif), size, alignment and delete; autosave and
-  undo/redo use the existing page draft.
+  Smiley Sans, LXGW WenKai, sans/serif), size, colour, line height, alignment and
+  delete; autosave and undo/redo use the existing page draft.
 
 ### Still missing
 
 - No canvas-side text selection, drag, resize or z-order controls; new text uses a
   fixed default rect.
-- No colour/line-height editor (values are preserved when changing font/size).
 - No text box auto-fit, wrapping controls, bold/italic or rich text.
 - PDF text is now drawn as **vector text with embedded fonts**; page JPEG
   downloads still contain the raster proof overlay.
@@ -33,7 +32,7 @@ what still needs a product or print decision.
   captions/titles use the bundled fonts.
 - Browser first load of Ma Shan Zheng is ~5.6 MB; no subsetting/woff2 yet.
 
-Priority: **P1** (canvas text controls and colour/line-height are the next steps).
+Priority: **P1** (canvas-side text selection and dragging are the next steps).
 
 ## 2. ICC, CMYK and PDF/X
 
@@ -130,7 +129,7 @@ Priority: **P2** (basic marks/bleed done; printer-specific marks later).
 
 ### P1 — product completion
 
-- Canvas-side text selection/move and colour/line-height controls (see §1).
+- Canvas-side text selection/move (colour/line-height controls are implemented).
 - PDF/X-4 metadata/preflight and CMYK profiles (sRGB output intent is done).
 - Durable batch queue / multi-worker if deployment needs it; pause mid-item.
 - Export stale-running recovery/lease heartbeats.
@@ -154,9 +153,35 @@ Priority: **P2** (basic marks/bleed done; printer-specific marks later).
 - ICC/CMYK printer profiles, soft proof, physical proof workflow.
 - Vector PDF text, PDF/X preflight, bleed artwork beyond edge replication.
 
+## 6. 33 × 33.9 cm album and individual 4-inch prints
+
+### Implemented
+
+- Built-in `album-33-nine-grid` template: 330 × 339 mm page, 3 × 3 openings,
+  millimetre frames and 2 mm padding.
+- `albums.create` accepts `spineMm`; the 33 × 33.9 cm preset records the 5.5 cm
+  spine/thickness in `album_projects.settings` (metadata only, not a layout
+  surface).
+- `POST /api/v1/albums/{id}/photos/export` renders **one JPEG per placed frame**
+  and returns a ZIP: 4-inch (76.2 × 101.6 mm) or 4R (101.6 × 152.4 mm), at
+  72–600 DPI (default 300), orientation `auto`/`portrait`/`landscape`,
+  cover-cropped into the paper, with the frame recipe applied from the original.
+- The export dialog exposes size, orientation and the ZIP action; `/templates`
+  is now a real gallery with wireframe previews and “create an album with this
+  template”.
+
+### Still missing
+
+- Photo export is synchronous and capped at 300 placements; very large albums
+  need a background job/streaming ZIP.
+- Output is sRGB JPEG only; no ICC soft-proof or per-photo PDF/X.
+- Custom template authoring and template-document import/export remain.
+
+Priority: **synchronous 4-inch export is done**; background packaging is P2.
+
 ## Verification baseline
 
-- `npm test`: **317 tests / 31 files**, including export-job, crop-mark/bleed,
-  PDF-box and text-editing coverage.
+- `npm test`: **329 tests / 32 files**, including export-job, crop-mark/bleed,
+  PDF-box, text-editing, individual-photo and ZIP coverage.
 - `format:check`, `lint`, `typecheck`, `build` pass on the current tree.
 - Docker image build not yet verified (no daemon in this environment).
