@@ -2,6 +2,14 @@
 
 import { Icon } from '@astryxdesign/core/Icon';
 import {
+  AlignHorizontalJustifyCenter,
+  AlignHorizontalJustifyEnd,
+  AlignHorizontalJustifyStart,
+  AlignHorizontalSpaceAround,
+  AlignVerticalJustifyCenter,
+  AlignVerticalJustifyEnd,
+  AlignVerticalJustifyStart,
+  AlignVerticalSpaceAround,
   ArrowRight,
   BookImage,
   Check,
@@ -38,6 +46,12 @@ import {
 import type { ComponentProps } from 'react';
 
 const ICONS = {
+  alignBottom: AlignVerticalJustifyEnd,
+  alignCenterX: AlignHorizontalJustifyCenter,
+  alignCenterY: AlignVerticalJustifyCenter,
+  alignLeft: AlignHorizontalJustifyStart,
+  alignRight: AlignHorizontalJustifyEnd,
+  alignTop: AlignVerticalJustifyStart,
   arrowRight: ArrowRight,
   album: BookImage,
   check: Check,
@@ -46,6 +60,8 @@ const ICONS = {
   chevronRight: ChevronRight,
   crop: Crop,
   database: Database,
+  distributeX: AlignHorizontalSpaceAround,
+  distributeY: AlignVerticalSpaceAround,
   dashboard: LayoutDashboard,
   eye: Eye,
   folder: FolderOpen,

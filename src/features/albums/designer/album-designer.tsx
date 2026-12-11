@@ -28,7 +28,9 @@ import { defaultEditRecipe, type EditRecipeV1 } from '@/lib/edit/recipe';
 import { ApiError } from '@/lib/api/client';
 
 import { designerCanvasTheme } from './canvas-theme';
-import { clampFrameToPage, type NormalizedRect } from './geometry';
+import { alignRect, distributePositions } from './alignment';
+import { AlignmentToolbar } from './alignment-toolbar';
+import { clampFrameToPage, frameRect, type NormalizedRect } from './geometry';
 import { readFrameRecipe } from './recipe-utils';
 import { DEFAULT_TEXT_TYPOGRAPHY, Inspector } from './inspector';
 import { PageCanvas } from './page-canvas';
@@ -196,6 +198,25 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
     if (!draft) return;
     commitFrames(
       draft.frames.map((frame) => (frame.id === frameId ? { ...frame, ...patch } : frame)),
+    );
+  }
+
+  function alignFrame(axis: 'x' | 'y', mode: 'start' | 'center' | 'end'): void {
+    if (!selectedFrame || selectedFrame.locked) return;
+    commitRect(selectedFrame.id, alignRect(frameRect(selectedFrame), axis, mode));
+  }
+
+  function distributeFrames(axis: 'x' | 'y'): void {
+    if (!draft || draft.frames.length < 3) return;
+    if (draft.frames.some((frame) => frame.locked)) return;
+    const positions = distributePositions(draft.frames, axis);
+    if (positions.size === 0) return;
+    commitFrames(
+      draft.frames.map((frame) => {
+        const position = positions.get(frame.id);
+        if (position === undefined) return frame;
+        return axis === 'x' ? { ...frame, x: position } : { ...frame, y: position };
+      }),
     );
   }
 
@@ -558,24 +579,34 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
           <Theme theme={designerCanvasTheme} mode={resolvedMode}>
             <VStack
               height="100%"
-              justify="center"
+              gap={3}
               align="center"
-              padding={6}
+              padding={4}
               style={{ backgroundColor: 'var(--color-background-muted)' }}
             >
               {targetPage ? (
-                <PageCanvas
-                  page={targetPage}
-                  bleedMm={album.bleedMm}
-                  safeMarginMm={album.safeMarginMm}
-                  selectedFrameId={selectedFrameId}
-                  selectedTextId={selectedTextId}
-                  assetAspects={assetAspects}
-                  onSelectFrame={selectFrame}
-                  onSelectText={selectText}
-                  onCommitFrame={commitRect}
-                  onCommitText={commitTextPosition}
-                />
+                <>
+                  <AlignmentToolbar
+                    page={targetPage}
+                    frame={selectedFrame}
+                    onAlignFrame={alignFrame}
+                    onDistribute={distributeFrames}
+                  />
+                  <VStack width="100%" align="center" style={{ flex: 1, minHeight: 0 }}>
+                    <PageCanvas
+                      page={targetPage}
+                      bleedMm={album.bleedMm}
+                      safeMarginMm={album.safeMarginMm}
+                      selectedFrameId={selectedFrameId}
+                      selectedTextId={selectedTextId}
+                      assetAspects={assetAspects}
+                      onSelectFrame={selectFrame}
+                      onSelectText={selectText}
+                      onCommitFrame={commitRect}
+                      onCommitText={commitTextPosition}
+                    />
+                  </VStack>
+                </>
               ) : (
                 <VStack width="100%" justify="center" align="center" style={{ flex: 1 }}>
                   <VStack gap={3} padding={8} hAlign="center">
