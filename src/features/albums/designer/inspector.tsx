@@ -216,6 +216,31 @@ export function Inspector({
                   });
                 };
 
+                const boxWidth = text.width ?? 1;
+                const boxHeight = text.height ?? 0.08;
+                const positionX = text.positionX ?? 0;
+                const positionY = text.positionY ?? 0;
+                const xCenter = (1 - boxWidth) / 2;
+                const xRight = 1 - boxWidth;
+                const yMiddle = (1 - boxHeight) / 2;
+                const yBottom = 1 - boxHeight;
+                const xChoice =
+                  Math.abs(positionX) < 0.005
+                    ? 'left'
+                    : Math.abs(positionX - xCenter) < 0.005
+                      ? 'center'
+                      : Math.abs(positionX - xRight) < 0.005
+                        ? 'right'
+                        : 'custom';
+                const yChoice =
+                  Math.abs(positionY) < 0.005
+                    ? 'top'
+                    : Math.abs(positionY - yMiddle) < 0.005
+                      ? 'middle'
+                      : Math.abs(positionY - yBottom) < 0.005
+                        ? 'bottom'
+                        : 'custom';
+
                 return (
                   <Card key={text.id} variant="muted" padding={3}>
                     <VStack gap={2}>
@@ -259,6 +284,40 @@ export function Inspector({
                           max={3}
                           step={0.1}
                           onChange={(value) => patchTypography({ lineHeight: value })}
+                        />
+                      </Grid>
+                      <Grid columns={{ minWidth: 140, max: 2 }} gap={2}>
+                        <Selector
+                          label={t('designer.text.pageX')}
+                          size="sm"
+                          options={[
+                            { value: 'left', label: t('designer.text.align.left') },
+                            { value: 'center', label: t('designer.text.align.center') },
+                            { value: 'right', label: t('designer.text.align.right') },
+                            { value: 'custom', label: t('designer.text.position.custom') },
+                          ]}
+                          value={xChoice}
+                          onChange={(value) => {
+                            if (value === 'left') onPatchText(text.id, { positionX: 0 });
+                            if (value === 'center') onPatchText(text.id, { positionX: xCenter });
+                            if (value === 'right') onPatchText(text.id, { positionX: xRight });
+                          }}
+                        />
+                        <Selector
+                          label={t('designer.text.pageY')}
+                          size="sm"
+                          options={[
+                            { value: 'top', label: t('designer.text.pageY.top') },
+                            { value: 'middle', label: t('designer.text.pageY.middle') },
+                            { value: 'bottom', label: t('designer.text.pageY.bottom') },
+                            { value: 'custom', label: t('designer.text.position.custom') },
+                          ]}
+                          value={yChoice}
+                          onChange={(value) => {
+                            if (value === 'top') onPatchText(text.id, { positionY: 0 });
+                            if (value === 'middle') onPatchText(text.id, { positionY: yMiddle });
+                            if (value === 'bottom') onPatchText(text.id, { positionY: yBottom });
+                          }}
                         />
                       </Grid>
                       <HStack justify="between" vAlign="end" gap={2}>

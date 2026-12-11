@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 
 import { useI18n } from '@/app/i18n-provider';
 import { cssFilterForLook } from '@/lib/edit/preview';
-import type { AlbumPageDetail, FrameDetail } from '@/lib/albums/types';
+import type { AlbumPageDetail, FrameDetail, TextDetail } from '@/lib/albums/types';
 
 import {
   MIN_FRAME_MM,
@@ -16,6 +16,7 @@ import {
   type NormalizedRect,
 } from './geometry';
 import { isNeutralRecipe, readFrameRecipe } from './recipe-utils';
+import { snapBoxToTargets, type BoxMm, type SnapGuide } from './snapping';
 
 interface DragState {
   frameId: string;
@@ -23,6 +24,19 @@ interface DragState {
   pointerStart: { x: number; y: number };
   startRect: NormalizedRect;
   currentRect: NormalizedRect;
+  guides: SnapGuide[];
+}
+
+interface TextDragState {
+  textId: string;
+  pointerStart: { x: number; y: number };
+  startX: number;
+  startY: number;
+  currentX: number;
+  currentY: number;
+  widthMm: number;
+  heightMm: number;
+  guides: SnapGuide[];
 }
 
 export interface PageCanvasProps {
@@ -30,9 +44,12 @@ export interface PageCanvasProps {
   bleedMm: number;
   safeMarginMm: number;
   selectedFrameId: string | null;
+  selectedTextId: string | null;
   assetAspects: ReadonlyMap<string, number>;
   onSelectFrame: (frameId: string | null) => void;
+  onSelectText: (textId: string | null) => void;
   onCommitFrame: (frameId: string, rect: NormalizedRect) => void;
+  onCommitText: (textId: string, position: { positionX: number; positionY: number }) => void;
 }
 
 interface CanvasTypography {
@@ -80,13 +97,17 @@ export function PageCanvas({
   bleedMm,
   safeMarginMm,
   selectedFrameId,
+  selectedTextId,
   assetAspects,
   onSelectFrame,
+  onSelectText,
   onCommitFrame,
+  onCommitText,
 }: PageCanvasProps) {
   const { t } = useI18n();
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
+  const [textDrag, setTextDrag] = useState<TextDragState | null>(null);
 
   const pageWidth = page.pageWidthMm;
   const pageHeight = page.pageHeightMm;
@@ -94,6 +115,57 @@ export function PageCanvas({
   const minHeight = MIN_FRAME_MM / pageHeight;
   const handleSize = Math.max(3, pageWidth * 0.008);
   const strokeWidth = 1;
+  const snapThresholdMm = Math.max(2, Math.min(pageWidth, pageHeight) * 0.01);
+
+  function textBoxMm(text: TextDetail): BoxMm {
+    const typography = readCanvasTypography(text.typography);
+    const lines = text.content.split('\n').length;
+    const contentHeight = Math.max(
+      typography.fontSizeMm,
+      lines * typography.fontSizeMm * typography.lineHeight,
+    );
+    return {
+      x: (text.positionX ?? 0) * pageWidth,
+      y: (text.positionY ?? 0) * pageHeight,
+      width: (text.width ?? 1) * pageWidth,
+      height: text.height != null ? text.height * pageHeight : contentHeight,
+    };
+  }
+
+  function snapTargets(
+    excludedFrameId?: string,
+    excludedTextId?: string,
+  ): {
+    x: number[];
+    y: number[];
+  } {
+    const x = [0, pageWidth / 2, pageWidth];
+    const y = [0, pageHeight / 2, pageHeight];
+    if (safeMarginMm > 0) {
+      x.push(safeMarginMm, pageWidth - safeMarginMm);
+      y.push(safeMarginMm, pageHeight - safeMarginMm);
+    }
+    for (const frame of page.frames) {
+      if (frame.id === excludedFrameId) continue;
+      x.push(
+        frame.x * pageWidth,
+        (frame.x + frame.width / 2) * pageWidth,
+        (frame.x + frame.width) * pageWidth,
+      );
+      y.push(
+        frame.y * pageHeight,
+        (frame.y + frame.height / 2) * pageHeight,
+        (frame.y + frame.height) * pageHeight,
+      );
+    }
+    for (const text of page.texts ?? []) {
+      if (text.id === excludedTextId) continue;
+      const box = textBoxMm(text);
+      x.push(box.x, box.x + box.width / 2, box.x + box.width);
+      y.push(box.y, box.y + box.height / 2, box.y + box.height);
+    }
+    return { x, y };
+  }
 
   function pointerMm(event: { clientX: number; clientY: number }): { x: number; y: number } | null {
     const svg = svgRef.current;
@@ -116,29 +188,112 @@ export function PageCanvas({
     if (!point) return;
     svgRef.current?.setPointerCapture(event.pointerId);
     onSelectFrame(frame.id);
+    onSelectText(null);
+    setTextDrag(null);
     setDrag({
       frameId: frame.id,
       mode,
       pointerStart: point,
       startRect: frameRect(frame),
       currentRect: frameRect(frame),
+      guides: [],
+    });
+  }
+
+  function beginTextDrag(event: React.PointerEvent<Element>, text: TextDetail) {
+    event.preventDefault();
+    event.stopPropagation();
+    const point = pointerMm(event);
+    if (!point) return;
+    const box = textBoxMm(text);
+    svgRef.current?.setPointerCapture(event.pointerId);
+    onSelectText(text.id);
+    onSelectFrame(null);
+    setDrag(null);
+    setTextDrag({
+      textId: text.id,
+      pointerStart: point,
+      startX: text.positionX ?? 0,
+      startY: text.positionY ?? 0,
+      currentX: text.positionX ?? 0,
+      currentY: text.positionY ?? 0,
+      widthMm: box.width,
+      heightMm: box.height,
+      guides: [],
     });
   }
 
   function handlePointerMove(event: React.PointerEvent<SVGSVGElement>) {
+    if (textDrag) {
+      const point = pointerMm(event);
+      if (!point) return;
+      const dx = (point.x - textDrag.pointerStart.x) / pageWidth;
+      const dy = (point.y - textDrag.pointerStart.y) / pageHeight;
+      const maxX = Math.max(0, 1 - textDrag.widthMm / pageWidth);
+      const maxY = Math.max(0, 1 - textDrag.heightMm / pageHeight);
+      const desiredX = Math.min(Math.max(textDrag.startX + dx, 0), maxX);
+      const desiredY = Math.min(Math.max(textDrag.startY + dy, 0), maxY);
+      const snapped = snapBoxToTargets(
+        {
+          x: desiredX * pageWidth,
+          y: desiredY * pageHeight,
+          width: textDrag.widthMm,
+          height: textDrag.heightMm,
+        },
+        snapTargets(undefined, textDrag.textId),
+        snapThresholdMm,
+      );
+      setTextDrag({
+        ...textDrag,
+        currentX: Math.min(Math.max(snapped.x / pageWidth, 0), maxX),
+        currentY: Math.min(Math.max(snapped.y / pageHeight, 0), maxY),
+        guides: snapped.guides,
+      });
+      return;
+    }
     if (!drag) return;
     const point = pointerMm(event);
     if (!point) return;
     const deltaX = (point.x - drag.pointerStart.x) / pageWidth;
     const deltaY = (point.y - drag.pointerStart.y) / pageHeight;
-    const currentRect =
+    let currentRect =
       drag.mode === 'move'
         ? moveRect(drag.startRect, deltaX, deltaY)
         : resizeRect(drag.startRect, deltaX, deltaY, minWidth, minHeight);
-    setDrag({ ...drag, currentRect });
+    let guides: SnapGuide[] = [];
+    if (drag.mode === 'move') {
+      const snapped = snapBoxToTargets(
+        {
+          x: currentRect.x * pageWidth,
+          y: currentRect.y * pageHeight,
+          width: currentRect.width * pageWidth,
+          height: currentRect.height * pageHeight,
+        },
+        snapTargets(drag.frameId),
+        snapThresholdMm,
+      );
+      currentRect = {
+        ...currentRect,
+        x: Math.min(Math.max(snapped.x / pageWidth, 0), Math.max(0, 1 - currentRect.width)),
+        y: Math.min(Math.max(snapped.y / pageHeight, 0), Math.max(0, 1 - currentRect.height)),
+      };
+      guides = snapped.guides;
+    }
+    setDrag({ ...drag, currentRect, guides });
   }
 
   function endDrag(event: React.PointerEvent<SVGSVGElement>) {
+    if (textDrag) {
+      if (svgRef.current?.hasPointerCapture(event.pointerId)) {
+        svgRef.current.releasePointerCapture(event.pointerId);
+      }
+      onCommitText(textDrag.textId, {
+        positionX: textDrag.currentX,
+        positionY: textDrag.currentY,
+      });
+      setTextDrag(null);
+      return;
+    }
     if (!drag) return;
     if (svgRef.current?.hasPointerCapture(event.pointerId)) {
       svgRef.current.releasePointerCapture(event.pointerId);
@@ -172,7 +327,10 @@ export function PageCanvas({
         width={pageWidth + bleedMm * 2}
         height={pageHeight + bleedMm * 2}
         fill="var(--color-background-muted)"
-        onPointerDown={() => onSelectFrame(null)}
+        onPointerDown={() => {
+          onSelectFrame(null);
+          onSelectText(null);
+        }}
       />
 
       <rect
@@ -184,7 +342,10 @@ export function PageCanvas({
         stroke="var(--color-border)"
         strokeWidth={strokeWidth}
         vectorEffect="non-scaling-stroke"
-        onPointerDown={() => onSelectFrame(null)}
+        onPointerDown={() => {
+          onSelectFrame(null);
+          onSelectText(null);
+        }}
       />
 
       {safeMarginMm > 0 && (
@@ -367,11 +528,31 @@ export function PageCanvas({
         );
       })}
 
+      {(textDrag?.guides ?? drag?.guides ?? []).map((guide) => (
+        <line
+          key={`snap-${guide.axis}-${guide.positionMm}`}
+          x1={guide.axis === 'x' ? guide.positionMm : -bleedMm}
+          y1={guide.axis === 'y' ? guide.positionMm : -bleedMm}
+          x2={guide.axis === 'x' ? guide.positionMm : pageWidth + bleedMm}
+          y2={guide.axis === 'y' ? guide.positionMm : pageHeight + bleedMm}
+          stroke="var(--color-accent)"
+          strokeWidth={strokeWidth}
+          strokeDasharray="4 4"
+          vectorEffect="non-scaling-stroke"
+          pointerEvents="none"
+        />
+      ))}
+
       {(page.texts ?? []).map((text) => {
         const typography = readCanvasTypography(text.typography);
-        const boxX = (text.positionX ?? 0) * pageWidth;
-        const boxY = (text.positionY ?? 0) * pageHeight;
-        const boxWidth = (text.width ?? 1) * pageWidth;
+        const isDragging = textDrag?.textId === text.id;
+        const isSelected = selectedTextId === text.id;
+        const box = textBoxMm(text);
+        const positionX = isDragging ? (textDrag?.currentX ?? 0) : (text.positionX ?? 0);
+        const positionY = isDragging ? (textDrag?.currentY ?? 0) : (text.positionY ?? 0);
+        const boxX = positionX * pageWidth;
+        const boxY = positionY * pageHeight;
+        const boxWidth = box.width;
         const alignment = text.alignment ?? 'left';
         const anchor = alignment === 'left' ? 'start' : alignment === 'right' ? 'end' : 'middle';
         const textX =
@@ -383,24 +564,56 @@ export function PageCanvas({
         const lineHeightMm = typography.fontSizeMm * typography.lineHeight;
         const lines = text.content.split('\n');
         return (
-          <text
-            key={text.id}
-            x={textX}
-            y={boxY}
-            fill={typography.color}
-            fontFamily={typography.fontFamily}
-            fontSize={typography.fontSizeMm}
-            textAnchor={anchor}
-            dominantBaseline="hanging"
-            xmlSpace="preserve"
-            pointerEvents="none"
-          >
-            {lines.map((line, index) => (
-              <tspan key={index} x={textX} dy={index === 0 ? 0 : lineHeightMm}>
-                {line}
-              </tspan>
-            ))}
-          </text>
+          <g key={text.id}>
+            {isSelected && (
+              <>
+                <rect
+                  x={boxX}
+                  y={boxY}
+                  width={boxWidth}
+                  height={box.height}
+                  fill="none"
+                  stroke="var(--color-accent)"
+                  strokeWidth={strokeWidth}
+                  strokeDasharray="3 3"
+                  vectorEffect="non-scaling-stroke"
+                  pointerEvents="none"
+                />
+                <rect
+                  x={boxX}
+                  y={boxY}
+                  width={handleSize}
+                  height={handleSize}
+                  fill="var(--color-accent)"
+                  stroke="var(--color-background-card)"
+                  strokeWidth={strokeWidth}
+                  vectorEffect="non-scaling-stroke"
+                  style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
+                  onPointerDown={(event) => beginTextDrag(event, text)}
+                />
+              </>
+            )}
+            <text
+              x={textX}
+              y={boxY}
+              fill={typography.color}
+              fontFamily={typography.fontFamily}
+              fontSize={typography.fontSizeMm}
+              textAnchor={anchor}
+              dominantBaseline="hanging"
+              xmlSpace="preserve"
+              pointerEvents="auto"
+              style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
+              onPointerDown={(event) => beginTextDrag(event, text)}
+              onClick={() => onSelectText(text.id)}
+            >
+              {lines.map((line, index) => (
+                <tspan key={index} x={textX} dy={index === 0 ? 0 : lineHeightMm}>
+                  {line}
+                </tspan>
+              ))}
+            </text>
+          </g>
         );
       })}
     </svg>

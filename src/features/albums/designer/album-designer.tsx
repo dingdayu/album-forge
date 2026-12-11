@@ -96,6 +96,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
   const [activePageId, setActivePageId] = useState<string | null>(null);
   const [draft, setDraft] = useState<AlbumPageDetail | null>(null);
   const [selectedFrameId, setSelectedFrameId] = useState<string | null>(null);
+  const [selectedTextId, setSelectedTextId] = useState<string | null>(null);
   const [history, setHistory] = useState<AlbumPageDetail[]>([]);
   const [future, setFuture] = useState<AlbumPageDetail[]>([]);
   const [saveState, setSaveState] = useState<SaveState>('saved');
@@ -169,6 +170,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
     setActivePageId(pageId);
     setDraft(clonePage(page));
     setSelectedFrameId(page.frames[0]?.id ?? null);
+    setSelectedTextId(null);
     setHistory([]);
     setFuture([]);
     setSaveState('saved');
@@ -210,8 +212,26 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
     commitTexts(draft.texts.map((text) => (text.id === textId ? { ...text, ...patch } : text)));
   }
 
+  function selectFrame(frameId: string | null): void {
+    setSelectedFrameId(frameId);
+    if (frameId) setSelectedTextId(null);
+  }
+
+  function selectText(textId: string | null): void {
+    setSelectedTextId(textId);
+    if (textId) setSelectedFrameId(null);
+  }
+
+  function commitTextPosition(
+    textId: string,
+    position: { positionX: number; positionY: number },
+  ): void {
+    patchText(textId, position);
+  }
+
   function removeText(textId: string): void {
     if (!draft) return;
+    if (selectedTextId === textId) setSelectedTextId(null);
     commitTexts(draft.texts.filter((text) => text.id !== textId));
   }
 
@@ -231,6 +251,8 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
       typography: { ...DEFAULT_TEXT_TYPOGRAPHY },
     };
     commitTexts([...draft.texts, text]);
+    setSelectedTextId(text.id);
+    setSelectedFrameId(null);
   }
 
   async function saveDraft(): Promise<boolean> {
@@ -251,7 +273,9 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
       const previousIndex = savingDraft.frames.findIndex((frame) => frame.id === selectedFrameId);
       setDraft(result.page);
       setSelectedFrameId(
-        result.page.frames[previousIndex]?.id ?? result.page.frames[0]?.id ?? null,
+        selectedTextId
+          ? null
+          : (result.page.frames[previousIndex]?.id ?? result.page.frames[0]?.id ?? null),
       );
       setSaveState('saved');
       return true;
@@ -261,7 +285,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
         const latest = refreshed.data?.album.pages.find((page) => page.id === draft.id);
         if (latest) {
           setDraft(latest);
-          setSelectedFrameId(latest.frames[0]?.id ?? null);
+          setSelectedFrameId(selectedTextId ? null : (latest.frames[0]?.id ?? null));
         }
         setSaveState('saved');
         showToast({
@@ -318,6 +342,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
     setActivePageId(result.page.id);
     setDraft(result.page);
     setSelectedFrameId(result.page.frames[0]?.id ?? null);
+    setSelectedTextId(null);
     setHistory([]);
     setFuture([]);
     setSaveState('saved');
@@ -331,6 +356,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
     setActivePageId(next?.id ?? null);
     setDraft(next);
     setSelectedFrameId(next?.frames[0]?.id ?? null);
+    setSelectedTextId(null);
     setHistory([]);
     setFuture([]);
     setSaveState('saved');
@@ -345,6 +371,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
       setFuture([]);
       setDraft(result.page);
       setSelectedFrameId(result.page.frames[0]?.id ?? null);
+      setSelectedTextId(null);
       setSaveState('saved');
       setPendingTemplate(null);
     } catch {
@@ -357,6 +384,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
     const target = selectedFrame ?? draft.frames.find((frame) => !frame.assetId) ?? draft.frames[0];
     if (!target) return;
     setSelectedFrameId(target.id);
+    setSelectedTextId(null);
     patchFrame(target.id, { assetId });
   }
 
@@ -541,9 +569,12 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
                   bleedMm={album.bleedMm}
                   safeMarginMm={album.safeMarginMm}
                   selectedFrameId={selectedFrameId}
+                  selectedTextId={selectedTextId}
                   assetAspects={assetAspects}
-                  onSelectFrame={setSelectedFrameId}
+                  onSelectFrame={selectFrame}
+                  onSelectText={selectText}
                   onCommitFrame={commitRect}
+                  onCommitText={commitTextPosition}
                 />
               ) : (
                 <VStack gap={3} padding={8} hAlign="center">
