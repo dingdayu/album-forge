@@ -2,11 +2,12 @@ name: Release image
 
 # Publishes the container image to GitHub Container Registry.
 #
-#   git tag v0.1.1 && git push origin v0.1.1
+#   git tag v0.2.0 && git push origin v0.2.0
 #
-# Only a v* tag pushes to the registry. A manual run from the Actions tab builds
-# the same multi-arch image but stops before pushing, which makes it a safe way
-# to check the Dockerfile without touching published tags.
+# Only a v* tag pushes to the registry, publishing the version tag and moving
+# `latest` to that release. A manual run from the Actions tab builds the same
+# multi-arch image but stops before pushing, which makes it a safe way to check
+# the Dockerfile without touching published tags.
 #
 # The package is created by the first successful run. If GitHub leaves it
 # private, switch visibility to public in the package settings so anonymous
