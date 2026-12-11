@@ -204,6 +204,14 @@ export function ExportDialog({
     );
   }
 
+  function startPhotoExport(): void {
+    clearJobErrors();
+    startJob.mutate(
+      { format: 'images', size: photoSize, orientation: photoOrientation, dpi },
+      { onSuccess: (response) => setSelectedJobId(response.job.id) },
+    );
+  }
+
   function cancelExport(jobId: string): void {
     clearJobErrors();
     cancelJob.mutate(jobId);
@@ -428,10 +436,21 @@ export function ExportDialog({
                       isDisabled={!hasPages || isExportingPhotos}
                       onClick={() => void downloadPhotos()}
                     />
+                    <Button
+                      label={t('designer.export.photos.background')}
+                      variant="ghost"
+                      icon={<StudioIcon name="layers" />}
+                      isLoading={startJob.isPending}
+                      isDisabled={!hasPages || isExportingPhotos || startJob.isPending}
+                      onClick={startPhotoExport}
+                    />
                   </HStack>
 
                   <Text type="supporting" color="secondary">
                     {t('designer.export.photos.hint')}
+                  </Text>
+                  <Text type="supporting" color="secondary">
+                    {t('designer.export.photos.backgroundHint')}
                   </Text>
 
                   {photoError && (
@@ -550,7 +569,11 @@ export function ExportDialog({
                               )}
                             {selectedJob.canDownload && selectedJob.status === 'succeeded' && (
                               <Button
-                                label={t('designer.export.job.download')}
+                                label={
+                                  selectedJob.settings.format === 'images'
+                                    ? t('designer.export.job.downloadZip')
+                                    : t('designer.export.job.download')
+                                }
                                 variant="primary"
                                 size="sm"
                                 icon={<StudioIcon name="printer" />}

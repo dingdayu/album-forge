@@ -11,6 +11,7 @@ import type { StorageProvider } from '@/lib/storage/types';
 
 import {
   buildExportFilename,
+  buildPhotoExportFilename,
   computeRetentionCutoff,
   createExportJobRepository,
   parseExportJobSettings,
@@ -18,10 +19,16 @@ import {
   EXPORT_JOB_HISTORY_LIMIT,
   type ExportJobRepository,
 } from './job-repository';
-import type { AlbumPdfResult } from './service';
+import {
+  PHOTO_EXPORT_SIZES,
+  type PhotoExportOrientation,
+  type PhotoExportSize,
+} from './photo-types';
+import { exportAlbumPhotos } from './photos';
 import { exportAlbumPdf } from './service';
 import type {
   CreateExportJobInput,
+  ExportJobFormat,
   ExportJobSettings,
   ExportJobStatus,
   ExportJobSummary,
@@ -37,7 +44,8 @@ import type {
 
 const DEFAULT_DPI = 300;
 const MIN_DPI = 72;
-const MAX_DPI = 300;
+const MAX_PDF_DPI = 300;
+const MAX_PHOTO_DPI = 600;
 const DEFAULT_RETENTION_DAYS = 7;
 const DEFAULT_PROGRESS_THROTTLE_MS = 1000;
 const MAX_ERROR_LENGTH = 2000;
@@ -48,14 +56,26 @@ export interface ExportRenderOptions {
   cropMarks: boolean;
   bleedArtwork: boolean;
   colorSpace: 'srgb' | 'cmyk';
+  format: ExportJobFormat;
+  photoSize?: PhotoExportSize;
+  photoOrientation?: PhotoExportOrientation;
   onProgress?: (progress: number) => void;
   signal?: AbortSignal;
+}
+
+export interface ExportRenderResult {
+  bytes: Uint8Array;
+  filename: string;
+  pages: number;
+  dpi: number;
+  /** Defaults to `application/pdf` when omitted. */
+  mimeType?: string;
 }
 
 export type ExportRender = (
   albumId: string,
   options: ExportRenderOptions,
-) => Promise<AlbumPdfResult>;
+) => Promise<ExportRenderResult>;
 
 export type ExportJobStorage = Pick<StorageProvider, 'put' | 'delete'>;
 
@@ -74,6 +94,7 @@ export interface ExportJobManagerDeps {
 export interface ExportJobArtifact {
   storageKey: string;
   filename: string;
+  mimeType: string;
   sizeBytes: number | null;
 }
 
@@ -104,11 +125,39 @@ export function resolveExportJobSettings(
   input: CreateExportJobInput,
   albumName: string,
 ): ExportJobSettings {
+  const format: ExportJobFormat = input.format ?? 'pdf';
+  const maxDpi = format === 'images' ? MAX_PHOTO_DPI : MAX_PDF_DPI;
   const dpi = input.dpi ?? DEFAULT_DPI;
-  if (!Number.isInteger(dpi) || dpi < MIN_DPI || dpi > MAX_DPI) {
-    throw new AppError(400, 'invalid_dpi', 'PDF export dpi must be between 72 and 300');
+  if (!Number.isInteger(dpi) || dpi < MIN_DPI || dpi > maxDpi) {
+    throw new AppError(
+      400,
+      'invalid_dpi',
+      format === 'images'
+        ? 'photo export dpi must be between 72 and 600'
+        : 'PDF export dpi must be between 72 and 300',
+    );
   }
   const pageIds = input.pageIds ? [...new Set(input.pageIds)] : [];
+
+  if (format === 'images') {
+    const photoSize = input.size ?? '4cun';
+    if (!(photoSize in PHOTO_EXPORT_SIZES)) {
+      throw new AppError(400, 'invalid_photo_size', 'unknown photo export size', {
+        size: photoSize,
+      });
+    }
+    return {
+      dpi,
+      pageIds,
+      cropMarks: true,
+      bleedArtwork: true,
+      colorSpace: 'srgb',
+      format,
+      photoSize,
+      photoOrientation: input.orientation ?? 'auto',
+      filename: buildPhotoExportFilename(albumName, photoSize, dpi),
+    };
+  }
 
   return {
     dpi,
@@ -116,7 +165,7 @@ export function resolveExportJobSettings(
     cropMarks: input.cropMarks ?? true,
     bleedArtwork: input.bleedArtwork ?? true,
     colorSpace: input.colorSpace ?? 'srgb',
-    format: 'pdf',
+    format,
     filename: buildExportFilename(albumName, dpi),
   };
 }
@@ -263,6 +312,7 @@ class ExportJobManagerImpl implements ExportJobManager {
     return {
       storageKey: row.outputStorageKey,
       filename: settings.filename,
+      mimeType: settings.format === 'images' ? 'application/zip' : 'application/pdf',
       sizeBytes: row.outputSizeBytes ?? null,
     };
   }
@@ -336,6 +386,9 @@ class ExportJobManagerImpl implements ExportJobManager {
           cropMarks: settings.cropMarks,
           bleedArtwork: settings.bleedArtwork,
           colorSpace: settings.colorSpace,
+          format: settings.format,
+          photoSize: settings.photoSize,
+          photoOrientation: settings.photoOrientation,
           onProgress: persistProgress,
           signal: controller.signal,
         });
@@ -348,7 +401,11 @@ class ExportJobManagerImpl implements ExportJobManager {
 
         const filename = result.filename || settings.filename;
         const key = storageKeyFor(jobId, filename);
-        const stored = await this.storage.put(key, result.bytes, 'application/pdf');
+        const stored = await this.storage.put(
+          key,
+          result.bytes,
+          result.mimeType ?? (settings.format === 'images' ? 'application/zip' : 'application/pdf'),
+        );
         outputStorageKey = stored.key;
 
         // A cancel that arrived while the PDF was being written wins: remove the
@@ -473,7 +530,17 @@ export function stopExportWorkerLoop(): void {
 function createDefaultExportJobManager(): ExportJobManager {
   return createExportJobManager({
     repository: createExportJobRepository(),
-    render: (albumId, options) => exportAlbumPdf(albumId, options),
+    render: (albumId, options) =>
+      options.format === 'images'
+        ? exportAlbumPhotos(albumId, {
+            dpi: options.dpi,
+            pageIds: options.pageIds,
+            size: options.photoSize,
+            orientation: options.photoOrientation,
+            onProgress: options.onProgress,
+            signal: options.signal,
+          })
+        : exportAlbumPdf(albumId, options),
     storage: getStorage(),
     getAlbum,
     retentionDays: env.EXPORT_RETENTION_DAYS,

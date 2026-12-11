@@ -28,7 +28,7 @@ export const GET = apiRoute<{ jobId: string }>(async (_request, { params }) => {
 
   const storage = getStorage();
   const headers: Record<string, string> = {
-    'Content-Type': 'application/pdf',
+    'Content-Type': artifact.mimeType,
     'Content-Disposition': contentDisposition(artifact.filename),
     'Cache-Control': 'no-store',
   };

@@ -50,7 +50,7 @@ class MemoryRepository implements ExportJobRepository {
       id: input.id,
       projectId: input.albumId,
       status: input.status ?? 'queued',
-      format: 'pdf',
+      format: input.settings.format,
       settings: { ...input.settings } as unknown as JsonObject,
       pageRange: [],
       outputStorageKey: null,
@@ -264,6 +264,52 @@ describe('export job manager', () => {
     expect(repository.progressUpdates.map((update) => update.progress)).toEqual(
       expect.arrayContaining([10, 55, 100]),
     );
+  });
+
+  it('stores a photo ZIP job with its own settings and mime type', async () => {
+    const { manager, storage } = harness({
+      render: async (_albumId, options) => {
+        expect(options.format).toBe('images');
+        expect(options.photoSize).toBe('4r');
+        expect(options.photoOrientation).toBe('landscape');
+        options.onProgress?.(50);
+        return {
+          bytes: new Uint8Array([9, 8, 7]),
+          filename: '',
+          pages: 2,
+          dpi: options.dpi,
+          mimeType: 'application/zip',
+        };
+      },
+    });
+
+    const created = await manager.createExportJob('album-1', {
+      format: 'images',
+      size: '4r',
+      orientation: 'landscape',
+      dpi: 300,
+    });
+    expect(created.format).toBe('images');
+    expect(created.settings).toMatchObject({
+      format: 'images',
+      photoSize: '4r',
+      photoOrientation: 'landscape',
+      filename: 'Summer-Album-4r-300dpi.zip',
+    });
+
+    await manager.waitForJob(created.id);
+    const job = await manager.getExportJob(created.id);
+    expect(job.status).toBe('succeeded');
+    expect(job.format).toBe('images');
+    expect([...storage.objects.keys()]).toEqual([
+      `exports/${created.id}/Summer-Album-4r-300dpi.zip`,
+    ]);
+
+    const artifact = await manager.getExportJobArtifact(created.id);
+    expect(artifact).toMatchObject({
+      filename: 'Summer-Album-4r-300dpi.zip',
+      mimeType: 'application/zip',
+    });
   });
 
   it('applies the default print settings and server filename', async () => {

@@ -10,11 +10,14 @@ export const dynamic = 'force-dynamic';
 
 const bodySchema = z
   .object({
-    dpi: z.number().int().min(72).max(300).optional(),
+    format: z.enum(['pdf', 'images']).optional(),
+    dpi: z.number().int().min(72).max(600).optional(),
     pageIds: z.array(z.uuid()).max(100).optional(),
     cropMarks: z.boolean().optional(),
     bleedArtwork: z.boolean().optional(),
     colorSpace: z.enum(['srgb', 'cmyk']).optional(),
+    size: z.enum(['4cun', '4r']).optional(),
+    orientation: z.enum(['auto', 'portrait', 'landscape']).optional(),
   })
   .strict();
 

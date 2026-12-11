@@ -4,7 +4,13 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 
 import { db } from '@/lib/db/client';
 import { exportJobs, type ExportJob, type JsonObject } from '@/lib/db/schema';
-import type { ExportJobSettings, ExportJobStatus, ExportJobSummary } from './job-types';
+import type {
+  ExportJobFormat,
+  ExportJobSettings,
+  ExportJobStatus,
+  ExportJobSummary,
+} from './job-types';
+import type { PhotoExportOrientation, PhotoExportSize } from './photo-types';
 
 /**
  * Persistence for background PDF export jobs.
@@ -20,6 +26,7 @@ const TERMINAL_STATUSES: readonly ExportJobStatus[] = ['succeeded', 'failed', 'c
 const DEFAULT_DPI = 300;
 const MIN_DPI = 72;
 const MAX_DPI = 300;
+const MAX_PHOTO_DPI = 600;
 
 export function isTerminalExportStatus(status: ExportJobStatus): boolean {
   return TERMINAL_STATUSES.includes(status);
@@ -68,12 +75,12 @@ export interface ExportJobRepository {
   deleteExpired(cutoff: Date): Promise<ExportJob[]>;
 }
 
-function clampDpi(value: unknown): number {
+function clampDpi(value: unknown, maxDpi = MAX_DPI): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     return DEFAULT_DPI;
   }
   const dpi = Math.round(value);
-  return dpi >= MIN_DPI && dpi <= MAX_DPI ? dpi : DEFAULT_DPI;
+  return dpi >= MIN_DPI && dpi <= maxDpi ? dpi : DEFAULT_DPI;
 }
 
 /**
@@ -85,23 +92,32 @@ export function parseExportJobSettings(value: unknown): ExportJobSettings {
     value && typeof value === 'object' && !Array.isArray(value)
       ? (value as Record<string, unknown>)
       : {};
-  const dpi = clampDpi(raw.dpi);
+  const format: ExportJobFormat = raw.format === 'images' ? 'images' : 'pdf';
+  const dpi = clampDpi(raw.dpi, format === 'images' ? MAX_PHOTO_DPI : MAX_DPI);
   const rawPageIds = raw.pageIds;
   const pageIds = Array.isArray(rawPageIds)
     ? rawPageIds.filter((pageId): pageId is string => typeof pageId === 'string')
     : [];
+  const photoSize: PhotoExportSize = raw.photoSize === '4r' ? '4r' : '4cun';
+  const photoOrientation: PhotoExportOrientation =
+    raw.photoOrientation === 'portrait' || raw.photoOrientation === 'landscape'
+      ? raw.photoOrientation
+      : 'auto';
   const filename =
     typeof raw.filename === 'string' && raw.filename.trim().length > 0
       ? raw.filename
-      : `album-${dpi}dpi.pdf`;
+      : format === 'images'
+        ? buildPhotoExportFilename('album', photoSize, dpi)
+        : `album-${dpi}dpi.pdf`;
 
   return {
     dpi,
     pageIds,
     cropMarks: typeof raw.cropMarks === 'boolean' ? raw.cropMarks : true,
     bleedArtwork: typeof raw.bleedArtwork === 'boolean' ? raw.bleedArtwork : true,
-    format: 'pdf',
+    format,
     colorSpace: raw.colorSpace === 'cmyk' ? 'cmyk' : 'srgb',
+    ...(format === 'images' ? { photoSize, photoOrientation } : {}),
     filename,
   };
 }
@@ -129,6 +145,14 @@ export function buildExportFilename(albumName: string, dpi: number): string {
   return `${sanitizeFilenamePart(albumName)}-${clampDpi(dpi)}dpi.pdf`;
 }
 
+export function buildPhotoExportFilename(
+  albumName: string,
+  size: PhotoExportSize,
+  dpi: number,
+): string {
+  return `${sanitizeFilenamePart(albumName)}-${size}-${clampDpi(dpi, MAX_PHOTO_DPI)}dpi.zip`;
+}
+
 /** Retention age is measured from completion, or creation for rows that never finished. */
 export function computeRetentionCutoff(now: Date, retentionDays: number): Date {
   const days = Number.isFinite(retentionDays) && retentionDays > 0 ? Math.floor(retentionDays) : 0;
@@ -149,7 +173,7 @@ export function toSummary(row: ExportJob): ExportJobSummary {
     id: row.id,
     albumId: row.projectId,
     status: row.status,
-    format: 'pdf',
+    format: settings.format,
     progress: row.progress,
     error: row.error,
     settings,
