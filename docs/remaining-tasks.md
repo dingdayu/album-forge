@@ -23,19 +23,22 @@ what still needs a product or print decision.
 - Canvas text dragging with edge/centre snapping to the page, safe margin,
   frames and other texts, plus inspector alignment to the page (left/centre/
   right, top/middle/bottom). Frame moves use the same snap targets.
+- Text width is editable in millimetres and by a right-edge resize handle;
+  wrapped lines are shared by the canvas, JPEG proof and vector PDF renderers.
+- Frame alignment to page edges/centre and equal-gap horizontal/vertical
+  distribution from the toolbar above the canvas.
 
 ### Still missing
 
-- No text resize handles, z-order controls or drag-outside-page behaviour; new
-  text still uses a fixed default rect.
-- No text box auto-fit, wrapping controls, bold/italic or rich text.
+- No rich text, bold/italic, auto-fit or z-order controls; text can still overflow
+  the page when resized beyond the bottom edge.
 - PDF text is now drawn as **vector text with embedded fonts**; page JPEG
   downloads still contain the raster proof overlay.
 - Generic text without a family still falls back to Helvetica/DejaVu; only
   captions/titles use the bundled fonts.
 - Browser first load of Ma Shan Zheng is ~5.6 MB; no subsetting/woff2 yet.
 
-Priority: **P1** (text resize and wrapping controls are the next steps).
+Priority: **P1** (rich text and z-order are the next steps).
 
 ## 2. ICC, CMYK and PDF/X
 
@@ -133,7 +136,7 @@ Priority: **P2** (basic marks/bleed done; printer-specific marks later).
 
 ### P1 — product completion
 
-- Canvas-side text selection/move (colour/line-height controls are implemented).
+- Rich text, bold/italic, z-order and resize snapping.
 - PDF/X-4 metadata/preflight and CMYK profiles (sRGB output intent is done).
 - Durable batch queue / multi-worker if deployment needs it; pause mid-item.
 - Export stale-running recovery/lease heartbeats.
@@ -188,7 +191,8 @@ Priority: **4-inch sync and background export are done**; streaming ZIP is P2.
 
 ## Verification baseline
 
-- `npm test`: **337 tests / 33 files**, including export-job formats, crop-mark/
-  bleed, PDF boxes, text editing, snapping, individual-photo and ZIP coverage.
+- `npm test`: **347 tests / 35 files**, including export-job formats, crop-mark/
+  bleed, PDF boxes, text editing/wrapping, snapping, alignment and photo ZIP
+  coverage.
 - `format:check`, `lint`, `typecheck`, `build` pass on the current tree.
 - Docker image build not yet verified (no daemon in this environment).

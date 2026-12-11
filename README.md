@@ -29,7 +29,7 @@ capability detection. AI analysis is wired through the Vercel AI SDK and Mastra.
 | Area              | State                                                                                                                                           |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Application shell | Next.js 16 App Router, Astryx 0.7.19 chocolate theme, System/Light/Dark, English/简体中文                                                       |
-| Album designer    | Projects, pages, 10 built-in layouts, SVG canvas, frame/text drag with snapping, undo/redo, autosave                                            |
+| Album designer    | Projects, pages, 10 built-in layouts, SVG canvas, text drag/resize/wrap, snapping, frame align/distribute, undo/redo, autosave                  |
 | Photo editor      | WebGL2 preview, rotation/flip/crop, look recipe, per-frame proof                                                                                |
 | Smart Enhance     | Scene classification, recommended look/crop, editor suggestions, batch review                                                                   |
 | Print export      | Validation, 300 DPI JPEG/PDF, sRGB/CMYK, vector text, crop marks, PDF boxes, background jobs, individual 4-inch/4R JPG ZIP (sync or background) |
@@ -39,7 +39,7 @@ capability detection. AI analysis is wired through the Vercel AI SDK and Mastra.
 | Fonts             | Smiley Sans, Ma Shan Zheng, LXGW WenKai — SIL OFL 1.1; bundled and installed in Docker                                                          |
 | Photo roots       | Read-only, allow-listed roots; traversal and symlink escape blocked                                                                             |
 | APIs              | health, system, filesystem, assets, AI, albums/templates, print export, video/batch                                                             |
-| Quality           | Production build, lint, typecheck; **337 Vitest tests** in 33 files                                                                             |
+| Quality           | Production build, lint, typecheck; **347 Vitest tests** in 35 files                                                                             |
 | Deployment        | Dockerfile, Compose (app + PostgreSQL + optional RustFS), `.env.example`, Makefile, CI                                                          |
 | Photo library     | Uploads, root import, EXIF, thumbnails/previews, duplicate detection, grid, multi-select                                                        |
 | Video moments     | Video import, poster, local analysis, audio/motion peaks, AI ranking, story pages                                                               |
@@ -305,8 +305,8 @@ See [architecture.md](./docs/architecture.md) for the full boundary model and
 | Capability                                                          | Phase |
 | ------------------------------------------------------------------- | ----- |
 | Batch upload progress, direct S3 presign, streaming uploads         | 2/6   |
-| Canvas text resize, wrapping/auto-fit, z-order                      | 3     |
-| Resize snapping, distribution and frame alignment toolbar           | 3     |
+| Rich text, bold/italic, z-order and auto-fit                        | 3     |
+| Resize snapping                                                     | 3     |
 | Custom template authoring, import/export of template documents      | 3     |
 | PDF/X-4 preflight, FOGRA/GRACoL profiles, printer-specific marks    | 5     |
 | Contact-sheet `contain`/custom fit, QR video links                  | 5/6   |
@@ -321,8 +321,11 @@ edits automatically. Individual photo prints are available from the export
 dialog (4-inch 76.2 × 101.6 mm or 4R), one JPG per placed frame in a ZIP,
 rendered synchronously or by a background job. Text boxes can be dragged on the
 canvas and snap to page, margin, frame and text edges/centres; the inspector can
-align a text box to the page. The template library also includes an exact
-4-inch nine-grid whose openings match the print size.
+align a text box to the page. Text boxes resize horizontally and wrap both on
+the canvas and in print output; frames can be aligned to the page and
+distributed with equal gaps from a toolbar above the canvas. The template
+library also includes an exact 4-inch nine-grid whose openings match the print
+size.
 
 ## Documentation
 

@@ -2,10 +2,11 @@
 
 > Audit date: **2026-12-02** · App version `0.1.0` · Phase 3 increment landed.
 >
-> **2026-12-11 update:** the built-in library is now 9 templates (including the
-> 33 × 33.9 cm nine-grid), `/templates` is a working gallery, the text editor
-> exposes colour and line height, and individual 4-inch/4R photo prints export
-> as a per-frame JPG ZIP.
+> **2026-12-11 update:** the built-in library is now 10 templates (including the
+> 33 × 33.9 cm nine-grid and its exact 4-inch variant), `/templates` is a
+> working gallery, text boxes drag, resize, wrap and snap with page alignment,
+> frames align and distribute, and individual 4-inch/4R photo prints export as
+> a per-frame JPG ZIP synchronously or through a background job.
 >
 > This replaces the Phase 1/2 capability audit. The Phase 1 foundation is
 > recorded in [phase-1-report.md](./phase-1-report.md); Phase 3 contracts are in
@@ -76,9 +77,10 @@ Status: **Implemented** (runs today) · **Foundation** (data/primitive only) ·
 | Frame drag/resize + inspector             | Implemented | SVG canvas, millimetre inputs                            |
 | Undo/redo + debounced autosave            | Implemented | local history + revision-aware save                      |
 | Bleed/safe guides                         | Implemented | canvas overlays                                          |
-| Text placement/typography UI              | Implemented | text editor, drag, snapping, page alignment              |
+| Text placement/typography UI              | Implemented | editor, drag/resize/wrap, snapping, page alignment       |
 | Snapping/alignment/distribution           | Not started | —                                                        |
 | Frame overlap validation                  | Not started | DB permits overlap                                       |
+| Frame align/distribute toolbar            | Implemented | align to page edges/centre, equal-gap distribution       |
 | Custom template editor                    | Not started | built-ins only                                           |
 
 ### 2.4 Edit pipeline and proof
