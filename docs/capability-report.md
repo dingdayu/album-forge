@@ -4,9 +4,9 @@
 >
 > **2026-12-11 update:** the built-in library is now 10 templates (including the
 > 33 × 33.9 cm nine-grid and its exact 4-inch variant), `/templates` is a
-> working gallery, text boxes drag, resize on both axes, wrap and snap, support
-> inline emphasis and auto-fit, frames multi-select/align/distribute, text and
-> frames have z-order controls, and individual 4-inch/4R photo prints export as
+> working gallery, text boxes drag, resize on both axes, wrap, clip and snap, support
+> inline bold/italic/colour/size and auto-fit, frames rubber-band/shift
+> multi-select/align/distribute, text and frames have z-order controls, and individual 4-inch/4R photo prints export as
 > a per-frame JPG ZIP synchronously or through a background job.
 >
 > This replaces the Phase 1/2 capability audit. The Phase 1 foundation is
@@ -78,7 +78,7 @@ Status: **Implemented** (runs today) · **Foundation** (data/primitive only) ·
 | Frame drag/resize + inspector             | Implemented | SVG canvas, millimetre inputs                            |
 | Undo/redo + debounced autosave            | Implemented | local history + revision-aware save                      |
 | Bleed/safe guides                         | Implemented | canvas overlays                                          |
-| Text placement/typography UI              | Implemented | drag/resize/wrap, emphasis, auto-fit, z-order            |
+| Text placement/typography UI              | Implemented | drag/resize/wrap/clip, inline styles, auto-fit, z-order  |
 | Snapping/alignment/distribution           | Not started | —                                                        |
 | Frame overlap validation                  | Not started | DB permits overlap                                       |
 | Frame align/distribute toolbar            | Implemented | align to page edges/centre, equal-gap distribution       |

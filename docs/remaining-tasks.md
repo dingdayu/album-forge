@@ -27,22 +27,22 @@ what still needs a product or print decision.
   handles. Wrapped lines are shared by the canvas, JPEG proof and vector PDF.
 - Inline `**bold**` / `*italic*` markup, whole-box bold/italic, auto-fit font
   size, and per-text z-order (front/forward/backward/back).
-- Frame multi-select (shift-click), alignment to page edges/centre and equal-gap
-  horizontal/vertical distribution over the selection or the whole page.
+- Frame rubber-band and shift multi-select, alignment to page edges/centre and
+  equal-gap horizontal/vertical distribution over the selection or the page.
 - Per-frame z-order controls.
 
 ### Still missing
 
-- Rich text is limited to inline bold/italic and whole-box colour/size; per-run
-  colour or size is not implemented. Text can overflow the page when resized
-  beyond the bottom edge.
+- Rich text supports inline bold/italic/colour/size and whole-box styles; more
+  advanced inline typography (font family, underline, links) is not implemented.
+  Text content is clipped to the text box.
 - PDF text is now drawn as **vector text with embedded fonts**; page JPEG
   downloads still contain the raster proof overlay.
 - Generic text without a family still falls back to Helvetica/DejaVu; only
   captions/titles use the bundled fonts.
 - Browser first load of Ma Shan Zheng is ~5.6 MB; no subsetting/woff2 yet.
 
-Priority: **P1** (per-run rich text and resize snapping are the next steps).
+Priority: **P1** (resize snapping and richer inline typography are the next steps).
 
 ## 2. ICC, CMYK and PDF/X
 
@@ -140,7 +140,7 @@ Priority: **P2** (basic marks/bleed done; printer-specific marks later).
 
 ### P1 — product completion
 
-- Per-run colour/size rich text, resize snapping.
+- Resize snapping and richer inline typography.
 - PDF/X-4 metadata/preflight and CMYK profiles (sRGB output intent is done).
 - Durable batch queue / multi-worker if deployment needs it; pause mid-item.
 - Export stale-running recovery/lease heartbeats.
@@ -195,7 +195,7 @@ Priority: **4-inch sync and background export are done**; streaming ZIP is P2.
 
 ## Verification baseline
 
-- `npm test`: **356 tests / 37 files**, including export-job formats, crop-mark/
+- `npm test`: **359 tests / 37 files**, including export-job formats, crop-mark/
   bleed, PDF boxes, text editing/wrapping/rich text, snapping, alignment,
   z-order and photo ZIP coverage.
 - `format:check`, `lint`, `typecheck`, `build` pass on the current tree.

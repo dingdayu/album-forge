@@ -500,10 +500,12 @@ endpoint and the background `images` export job produce the same JPEGs and ZIP.
 Text boxes store a normalized width and height in millimetres. The shared
 wrapper (`src/lib/text/wrap.ts` and `rich-text.ts`) breaks lines with a
 font-independent width estimate; the canvas, JPEG proof and vector PDF all use
-the same result. Inline `**bold**` and `*italic*` markers are rendered as styled
-runs, whole-box emphasis is stored in typography, and `autoFit` derives the font
-size from the box width/height. Text z-order is stored in the typography JSON;
-frame z-order uses `photo_frames.z_index`.
+the same result. Inline `**bold**`, `*italic*`, `{c:#hex}colour{/c}` and
+`{s:mm}size{/s}` markers are rendered as styled runs, whole-box emphasis is
+stored in typography, and `autoFit` derives the base font size from the box
+width/height. Text content is clipped to the text box in the canvas, JPEG proof
+and PDF. Text z-order is stored in the typography JSON; frame z-order uses
+`photo_frames.z_index`.
 
 ## 8. Validation checklist for a template
 

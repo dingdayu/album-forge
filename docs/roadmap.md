@@ -40,7 +40,7 @@ path.
 - [x] Health endpoints: live, ready (DB + storage, 200/503), version, system
       info, filesystem roots and entries.
 - [x] Structured pino logging with redaction.
-- [x] 356 Vitest tests across API, config, filesystem, storage, image pipeline,
+- [x] 359 Vitest tests across API, config, filesystem, storage, image pipeline,
       AI, print, edit recipe/ΔE, albums/templates, capabilities and designer
       geometry
       sandbox, local/S3 storage and print units (61 at Phase 1 sign-off, plus
@@ -58,7 +58,7 @@ path.
 | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `npm run build` succeeds                                                        | Met                                                                                             |
 | `npm run lint` and `npm run typecheck` succeed                                  | Met                                                                                             |
-| `npm run test` passes all tests                                                 | Met (356/356; 65 at Phase 1 sign-off, 61 at initial foundation)                                 |
+| `npm run test` passes all tests                                                 | Met (359/359; 65 at Phase 1 sign-off, 61 at initial foundation)                                 |
 | Migration applies to a real PostgreSQL 17 instance                              | Verified during Phase 1 validation (recorded 2026-12-01)                                        |
 | `/api/v1/health/live` returns 200 without dependencies                          | Met                                                                                             |
 | `/api/v1/health/ready` returns 200 when DB + storage are healthy, 503 otherwise | Met by implementation/tests; depends on running services                                        |
@@ -145,7 +145,7 @@ contracts are fixed in [phase-3-plan.md](./phase-3-plan.md).
 - [x] Ten code-defined built-in layouts: A4 and 12-inch grids, two
       33 × 33.9 cm nine-grids (even and exact 4-inch), feature, mixed, free-form
       and blank pages, with normalized frame geometry.
-- [~] Canvas editor: drag, resize, lock, multi-select, move snapping, frame
+- [~] Canvas editor: drag, resize, lock, rubber-band + shift multi-select, move snapping, frame
   alignment/distribution (selected or page), per-frame z-order and millimetre
   inspector implemented; resize snapping remains.
 - [x] Frame creation from normalized geometry with explicit `photo_*_mm`.
