@@ -11,7 +11,7 @@ credentials leave the deployment unless you configure an AI gateway.
 
 ## Status
 
-**Current (v0.1.1).** The repository contains a working Next.js application with
+**Current (v0.2.0).** The repository contains a working Next.js application with
 upload/import, EXIF, thumbnails, duplicate detection, a selectable library, album
 and page APIs, physical layouts, a three-pane designer with a millimetre canvas,
 a WebGL2 frame editor over a 2560 px proxy, per-frame edit recipes, Smart Enhance
@@ -39,7 +39,7 @@ capability detection. AI analysis is wired through the Vercel AI SDK and Mastra.
 | Fonts             | Smiley Sans, Ma Shan Zheng, LXGW WenKai — SIL OFL 1.1; bundled and installed in Docker                                                                                                                                       |
 | Photo roots       | Read-only, allow-listed roots; traversal and symlink escape blocked                                                                                                                                                          |
 | APIs              | health, system, filesystem, assets, AI, albums/templates, print export, video/batch                                                                                                                                          |
-| Quality           | Production build, lint, typecheck; **359 Vitest tests** in 37 files                                                                                                                                                          |
+| Quality           | Production build, lint, typecheck; **361 Vitest tests** in 37 files                                                                                                                                                          |
 | Deployment        | Dockerfile, Compose (app + PostgreSQL + optional RustFS), `.env.example`, Makefile, CI                                                                                                                                       |
 | Photo library     | Uploads, root import, EXIF, thumbnails/previews, duplicate detection, grid, multi-select                                                                                                                                     |
 | Video moments     | Video import, poster, local analysis, audio/motion peaks, AI ranking, story pages                                                                                                                                            |
@@ -174,7 +174,7 @@ PostgreSQL 17. The app entrypoint applies committed migrations and then starts
 the standalone Next.js server. Data persists in the `db_data` and `storage_data`
 volumes. The host photo folder is mounted **read-only** at `/photos`; set
 `PHOTOS_DIR` to your library and `APP_PORT` to change the published port. Set
-`IMAGE_TAG=0.1.1` in `.env` to pin a release instead of tracking `latest`.
+`IMAGE_TAG=0.2.0` in `.env` to pin a release instead of tracking `latest`.
 
 To build the image from this checkout instead of pulling it, add the dev
 override:
@@ -207,12 +207,15 @@ GitHub Container Registry, and `docker compose up -d` uses it:
 
 ```bash
 docker pull ghcr.io/dingdayu/album-forge:latest
+# newest main build:
+docker pull ghcr.io/dingdayu/album-forge:canary
 # pin a release instead of tracking latest:
-docker pull ghcr.io/dingdayu/album-forge:0.1.1
+docker pull ghcr.io/dingdayu/album-forge:0.2.0
 ```
 
-`main` builds the image in CI without pushing; `docker.yml` only verifies the
-Dockerfile, and the `Release image` workflow publishes on `v*` tags.
+Every push to `main` publishes `canary` plus the commit SHA through
+`docker.yml`; pull requests only build. The `Release image` workflow publishes
+version tags on `v*` tags and moves `latest` to that release.
 
 ### Useful Make targets
 
@@ -323,7 +326,7 @@ canvas and snap to page, margin, frame and text edges/centres; the inspector can
 align a text box to the page. Text boxes resize on both axes, wrap and clip
 consistently in canvas/JPEG/PDF, support `**bold**`, `*italic*`,
 `{c:#hex}colour{/c}` and `{s:mm}size{/s}` markup, whole-box emphasis, auto-fit
-font size and per-text z-order. Drag on empty canvas or Shift-click to select
+font size that scales inline sizes proportionally, and per-text z-order. Drag on empty canvas or Shift-click to select
 multiple frames; the toolbar aligns them to the page and distributes equal gaps
 across the selection or the whole page. The template library also includes an exact
 4-inch nine-grid whose openings match the print size.

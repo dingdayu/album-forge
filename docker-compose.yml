@@ -44,7 +44,7 @@ services:
 
   app:
     # Published image from the release workflow. IMAGE_TAG pins a version
-    # (e.g. IMAGE_TAG=0.1.1); the dev override builds locally instead.
+    # (e.g. IMAGE_TAG=0.2.0); the dev override builds locally instead.
     image: ghcr.io/dingdayu/album-forge:${IMAGE_TAG:-latest}
     restart: unless-stopped
     init: true
