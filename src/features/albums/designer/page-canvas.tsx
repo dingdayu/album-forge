@@ -5,7 +5,12 @@ import { useRef, useState } from 'react';
 import { useI18n } from '@/app/i18n-provider';
 import { cssFilterForLook } from '@/lib/edit/preview';
 import { parseRichText, wrapRichText } from '@/lib/text/rich-text';
-import { effectiveFontSizeMm, readTextTypography, sortTextsByZ } from '@/lib/text/typography';
+import {
+  effectiveFontSizeMm,
+  inlineFontScale,
+  readTextTypography,
+  sortTextsByZ,
+} from '@/lib/text/typography';
 import type { AlbumPageDetail, FrameDetail, TextDetail } from '@/lib/albums/types';
 
 import {
@@ -115,13 +120,23 @@ export function PageCanvas({
       storedHeightMm ?? pageHeight * 0.1,
     );
     const segments = parseRichText(text.content);
-    const lines = wrapRichText(segments, { widthMm, fontSizeMm });
-    const contentHeightMm = Math.max(fontSizeMm, lines.length * fontSizeMm * typography.lineHeight);
+    const inlineScale = inlineFontScale(typography, fontSizeMm);
+    const lines = wrapRichText(segments, {
+      widthMm,
+      fontSizeMm,
+      lineHeight: typography.lineHeight,
+      sizeScale: inlineScale,
+    });
+    const contentHeightMm = Math.max(
+      fontSizeMm,
+      lines.reduce((total, line) => total + line.heightMm, 0),
+    );
     return {
       typography,
       widthMm,
       heightMm: storedHeightMm ?? contentHeightMm,
       fontSizeMm,
+      inlineScale,
       lines,
     };
   }
@@ -777,7 +792,11 @@ export function PageCanvas({
                     x={segmentIndex === 0 ? lineX(line.widthMm) : undefined}
                     y={lineY}
                     fill={segment.color ?? layout.typography.color}
-                    fontSize={segment.fontSizeMm ?? layout.fontSizeMm}
+                    fontSize={
+                      segment.fontSizeMm !== null
+                        ? segment.fontSizeMm * layout.inlineScale
+                        : layout.fontSizeMm
+                    }
                     fontWeight={segment.bold || layout.typography.bold ? 'bold' : undefined}
                     fontStyle={segment.italic || layout.typography.italic ? 'italic' : undefined}
                   >

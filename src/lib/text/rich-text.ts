@@ -36,6 +36,8 @@ export interface RichLine {
 
 export interface RichWrapOptions extends WrapTextOptions {
   lineHeight?: number;
+  /** Multiplier for explicit inline font sizes (auto-fit uses this). */
+  sizeScale?: number;
 }
 
 const MAX_LINES = 500;
@@ -209,8 +211,12 @@ function styleFactor(bold: boolean, italic: boolean): number {
   return (bold ? 1.05 : 1) * (italic ? 1.02 : 1);
 }
 
-function segmentWidthMm(segment: RichSegment, baseFontSizeMm: number): number {
-  const size = segment.fontSizeMm ?? baseFontSizeMm;
+function segmentWidthMm(segment: RichSegment, baseFontSizeMm: number, sizeScale: number): number {
+  const explicit = segment.fontSizeMm;
+  const size =
+    explicit !== null && Number.isFinite(sizeScale) && sizeScale > 0
+      ? explicit * sizeScale
+      : baseFontSizeMm;
   if (!Number.isFinite(size) || size <= 0) return 0;
   const factor = styleFactor(segment.bold, segment.italic);
   let em = 0;
@@ -220,9 +226,16 @@ function segmentWidthMm(segment: RichSegment, baseFontSizeMm: number): number {
   return em * size;
 }
 
-export function measureRichWidthMm(segments: readonly RichSegment[], fontSizeMm: number): number {
+export function measureRichWidthMm(
+  segments: readonly RichSegment[],
+  fontSizeMm: number,
+  sizeScale = 1,
+): number {
   if (!Number.isFinite(fontSizeMm) || fontSizeMm <= 0) return 0;
-  return segments.reduce((total, segment) => total + segmentWidthMm(segment, fontSizeMm), 0);
+  return segments.reduce(
+    (total, segment) => total + segmentWidthMm(segment, fontSizeMm, sizeScale),
+    0,
+  );
 }
 
 type Token =
@@ -344,7 +357,7 @@ function trimLine(line: RichSegment[]): RichSegment[] {
   return trimmed;
 }
 
-function tokenWidthMm(token: Token, baseFontSizeMm: number): number {
+function tokenWidthMm(token: Token, baseFontSizeMm: number, sizeScale: number): number {
   return segmentWidthMm(
     {
       text: token.text,
@@ -354,6 +367,7 @@ function tokenWidthMm(token: Token, baseFontSizeMm: number): number {
       fontSizeMm: token.fontSizeMm,
     },
     baseFontSizeMm,
+    sizeScale,
   );
 }
 
@@ -361,11 +375,14 @@ function lineMetrics(
   segments: readonly RichSegment[],
   baseFontSizeMm: number,
   lineHeight: number,
+  sizeScale: number,
 ): { widthMm: number; heightMm: number } {
-  const sizes = segments.map((segment) => segment.fontSizeMm ?? baseFontSizeMm);
+  const sizes = segments.map((segment) =>
+    segment.fontSizeMm !== null ? segment.fontSizeMm * sizeScale : baseFontSizeMm,
+  );
   const maxSize = sizes.length > 0 ? Math.max(...sizes) : baseFontSizeMm;
   return {
-    widthMm: measureRichWidthMm(segments, baseFontSizeMm),
+    widthMm: measureRichWidthMm(segments, baseFontSizeMm, sizeScale),
     heightMm: maxSize * lineHeight,
   };
 }
@@ -382,6 +399,10 @@ export function wrapRichText(
     options.lineHeight > 0
       ? options.lineHeight
       : 1.2;
+  const sizeScale =
+    options.sizeScale !== undefined && Number.isFinite(options.sizeScale) && options.sizeScale > 0
+      ? options.sizeScale
+      : 1;
   if (
     !Number.isFinite(widthMm) ||
     widthMm <= 0 ||
@@ -392,7 +413,10 @@ export function wrapRichText(
       .split(/\r?\n/)
       .map((text) => {
         const lineSegments = text ? [plainSegment(text)] : [];
-        return { segments: lineSegments, ...lineMetrics(lineSegments, fontSizeMm, lineHeight) };
+        return {
+          segments: lineSegments,
+          ...lineMetrics(lineSegments, fontSizeMm, lineHeight, sizeScale),
+        };
       });
   }
 
@@ -403,14 +427,17 @@ export function wrapRichText(
 
   const pushLine = (): void => {
     const trimmed = trimLine(line);
-    lines.push({ segments: trimmed, ...lineMetrics(trimmed, fontSizeMm, lineHeight) });
+    lines.push({
+      segments: trimmed,
+      ...lineMetrics(trimmed, fontSizeMm, lineHeight, sizeScale),
+    });
     line = [];
     lineWidth = 0;
   };
 
   const addToken = (token: Token): void => {
     appendToken(line, token);
-    lineWidth += tokenWidthMm(token, fontSizeMm);
+    lineWidth += tokenWidthMm(token, fontSizeMm, sizeScale);
   };
 
   for (const token of tokens) {
@@ -420,7 +447,7 @@ export function wrapRichText(
       continue;
     }
     if (token.type === 'space' && lineWidth === 0) continue;
-    const width = tokenWidthMm(token, fontSizeMm);
+    const width = tokenWidthMm(token, fontSizeMm, sizeScale);
     if (lineWidth + width <= widthMm + 1e-9) {
       addToken(token);
       continue;
@@ -433,7 +460,7 @@ export function wrapRichText(
     }
     // A word or character wider than the box: split it character by character.
     for (const char of token.text) {
-      const charWidth = tokenWidthMm({ ...token, text: char }, fontSizeMm);
+      const charWidth = tokenWidthMm({ ...token, text: char }, fontSizeMm, sizeScale);
       if (lineWidth > 0 && lineWidth + charWidth > widthMm + 1e-9) pushLine();
       appendToken(line, { ...token, text: char });
       lineWidth += charWidth;
@@ -454,6 +481,9 @@ export interface FitRichTextOptions {
   lineHeight: number;
   minFontSizeMm?: number;
   maxFontSizeMm?: number;
+  /** Stored base size; explicit inline sizes scale by candidate/authored. */
+  authoredBaseFontSizeMm?: number;
+  scaleInlineSizes?: boolean;
 }
 
 /**
@@ -469,12 +499,18 @@ export function fitRichTextFontSize(content: string, options: FitRichTextOptions
   if (!Number.isFinite(options.heightMm) || options.heightMm <= 0) return min;
   const segments = parseRichText(content);
   const lineHeight = options.lineHeight > 0 ? options.lineHeight : 1.2;
+  const authoredBase =
+    options.authoredBaseFontSizeMm !== undefined && options.authoredBaseFontSizeMm > 0
+      ? options.authoredBaseFontSizeMm
+      : 1;
 
   const fits = (size: number): boolean => {
+    const sizeScale = options.scaleInlineSizes ? size / authoredBase : 1;
     const lines = wrapRichText(segments, {
       widthMm: options.widthMm,
       fontSizeMm: size,
       lineHeight,
+      sizeScale,
     });
     const height = lines.reduce((total, line) => total + line.heightMm, 0);
     if (height > options.heightMm + 1e-6) return false;

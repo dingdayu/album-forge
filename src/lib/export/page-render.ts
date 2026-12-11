@@ -6,7 +6,12 @@ import type { AlbumDetail, AlbumPageDetail } from '@/lib/albums/types';
 import { editRecipeV1Schema, defaultEditRecipe, type EditRecipeV1 } from '@/lib/edit/recipe';
 import { renderEditedImage } from '@/lib/edit/render';
 import { parseRichText, wrapRichText } from '@/lib/text/rich-text';
-import { effectiveFontSizeMm, readTextTypography, sortTextsByZ } from '@/lib/text/typography';
+import {
+  effectiveFontSizeMm,
+  inlineFontScale,
+  readTextTypography,
+  sortTextsByZ,
+} from '@/lib/text/typography';
 import { AppError } from '@/lib/errors';
 import type { ExportColorSpace } from './job-types';
 import type { ExportPageRender } from './types';
@@ -69,10 +74,12 @@ export function buildTextOverlaySvg(
     const boxWidth = widthMm * pxPerMm;
     const alignment = text.alignment ?? 'left';
     const fontSize = fontSizeMm * pxPerMm;
+    const inlineScale = inlineFontScale(typography, fontSizeMm);
     const lines = wrapRichText(parseRichText(text.content), {
       widthMm,
       fontSizeMm,
       lineHeight: typography.lineHeight,
+      sizeScale: inlineScale,
     });
     const clipId = `text-clip-${text.id}`;
     const boxHeightMm =
@@ -98,7 +105,10 @@ export function buildTextOverlaySvg(
           (segment, segmentIndex) =>
             `<tspan${segmentIndex === 0 ? ` x="${pixel(lineX)}"` : ''} y="${pixel(
               lineY,
-            )}" font-size="${pixel((segment.fontSizeMm ?? fontSizeMm) * pxPerMm)}" fill="${escapeXml(
+            )}" font-size="${pixel(
+              (segment.fontSizeMm !== null ? segment.fontSizeMm * inlineScale : fontSizeMm) *
+                pxPerMm,
+            )}" fill="${escapeXml(
               segment.color ?? typography.color,
             )}"${segment.bold || typography.bold ? ' font-weight="bold"' : ''}${
               segment.italic || typography.italic ? ' font-style="italic"' : ''

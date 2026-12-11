@@ -503,7 +503,8 @@ font-independent width estimate; the canvas, JPEG proof and vector PDF all use
 the same result. Inline `**bold**`, `*italic*`, `{c:#hex}colour{/c}` and
 `{s:mm}size{/s}` markers are rendered as styled runs, whole-box emphasis is
 stored in typography, and `autoFit` derives the base font size from the box
-width/height. Text content is clipped to the text box in the canvas, JPEG proof
+width/height. Explicit inline sizes scale by the same factor as the auto-fit
+base size, so shrinking a box keeps the relative type hierarchy. Text content is clipped to the text box in the canvas, JPEG proof
 and PDF. Text z-order is stored in the typography JSON; frame z-order uses
 `photo_frames.z_index`.
 

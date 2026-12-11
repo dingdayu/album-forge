@@ -25,8 +25,8 @@ what still needs a product or print decision.
   right, top/middle/bottom). Frame moves use the same snap targets.
 - Text width and height are editable in millimetres and by three resize
   handles. Wrapped lines are shared by the canvas, JPEG proof and vector PDF.
-- Inline `**bold**` / `*italic*` markup, whole-box bold/italic, auto-fit font
-  size, and per-text z-order (front/forward/backward/back).
+- Inline bold/italic/colour/size markup, whole-box bold/italic, auto-fit font
+  size (inline sizes scale with it), and per-text z-order (front/forward/backward/back).
 - Frame rubber-band and shift multi-select, alignment to page edges/centre and
   equal-gap horizontal/vertical distribution over the selection or the page.
 - Per-frame z-order controls.
@@ -195,7 +195,7 @@ Priority: **4-inch sync and background export are done**; streaming ZIP is P2.
 
 ## Verification baseline
 
-- `npm test`: **359 tests / 37 files**, including export-job formats, crop-mark/
+- `npm test`: **361 tests / 37 files**, including export-job formats, crop-mark/
   bleed, PDF boxes, text editing/wrapping/rich text, snapping, alignment,
   z-order and photo ZIP coverage.
 - `format:check`, `lint`, `typecheck`, `build` pass on the current tree.

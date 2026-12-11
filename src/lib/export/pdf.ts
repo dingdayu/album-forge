@@ -22,7 +22,12 @@ import {
 
 import type { AlbumDetail, AlbumPageDetail } from '@/lib/albums/types';
 import { parseRichText, wrapRichText } from '@/lib/text/rich-text';
-import { effectiveFontSizeMm, readTextTypography, sortTextsByZ } from '@/lib/text/typography';
+import {
+  effectiveFontSizeMm,
+  inlineFontScale,
+  readTextTypography,
+  sortTextsByZ,
+} from '@/lib/text/typography';
 
 import { iccProfile } from './color';
 import type { ExportColorSpace } from './job-types';
@@ -115,10 +120,12 @@ async function drawPageTexts(page: AlbumPageDetail, context: DrawTextContext): P
         ptPerMm;
     const boxWidth = widthMm * ptPerMm;
     const font = await fontFor(context, typography.fontFamily);
+    const inlineScale = inlineFontScale(typography, fontSizeMm);
     const lines = wrapRichText(parseRichText(text.content), {
       widthMm,
       fontSizeMm,
       lineHeight: typography.lineHeight,
+      sizeScale: inlineScale,
     });
     const boxHeightMm =
       storedHeightMm ??
@@ -148,7 +155,10 @@ async function drawPageTexts(page: AlbumPageDetail, context: DrawTextContext): P
       const lineWidth = line.segments.reduce(
         (total, segment) =>
           total +
-          font.widthOfTextAtSize(segment.text, (segment.fontSizeMm ?? fontSizeMm) * ptPerMm),
+          font.widthOfTextAtSize(
+            segment.text,
+            (segment.fontSizeMm !== null ? segment.fontSizeMm * inlineScale : fontSizeMm) * ptPerMm,
+          ),
         0,
       );
       let cursor =
@@ -159,12 +169,16 @@ async function drawPageTexts(page: AlbumPageDetail, context: DrawTextContext): P
             : boxLeft;
       const lineFontSize = Math.max(
         fontSize,
-        ...line.segments.map((segment) => (segment.fontSizeMm ?? fontSizeMm) * ptPerMm),
+        ...line.segments.map(
+          (segment) =>
+            (segment.fontSizeMm !== null ? segment.fontSizeMm * inlineScale : fontSizeMm) * ptPerMm,
+        ),
       );
       const y = boxTop - lineFontSize * 0.82 - lineOffset;
       for (const segment of line.segments) {
         if (segment.text.length > 0) {
-          const size = (segment.fontSizeMm ?? fontSizeMm) * ptPerMm;
+          const size =
+            (segment.fontSizeMm !== null ? segment.fontSizeMm * inlineScale : fontSizeMm) * ptPerMm;
           const color = hexColor(segment.color ?? typography.color);
           const bold = segment.bold || typography.bold;
           const italic = segment.italic || typography.italic;

@@ -31,6 +31,22 @@ describe('rich text parsing', () => {
     expect(richTextPlainText('**粗体**和*斜体*')).toBe('粗体和斜体');
   });
 
+  it('scales explicit inline sizes with the base size', () => {
+    const content = 'a{s:10}b{/s}';
+    const full = wrapRichText(parseRichText(content), {
+      widthMm: 200,
+      fontSizeMm: 5,
+      sizeScale: 1,
+    });
+    const half = wrapRichText(parseRichText(content), {
+      widthMm: 200,
+      fontSizeMm: 5,
+      sizeScale: 0.5,
+    });
+    expect(full[0]?.widthMm).toBeCloseTo(7.8, 5);
+    expect(half[0]?.widthMm).toBeCloseTo(5.2, 5);
+  });
+
   it('wraps styled runs without losing emphasis', () => {
     const lines = wrapRichText(parseRichText('**中文测试**'), {
       widthMm: 25,
@@ -55,6 +71,25 @@ describe('auto-fit font size', () => {
       lineHeight: 1.2,
     });
     expect(large).toBeGreaterThan(small);
+  });
+
+  it('scales inline sizes while auto-fitting', () => {
+    const content = 'x{s:20}y{/s}';
+    const fixed = fitRichTextFontSize(content, {
+      widthMm: 40,
+      heightMm: 20,
+      lineHeight: 1.2,
+      authoredBaseFontSizeMm: 10,
+      scaleInlineSizes: false,
+    });
+    const scaled = fitRichTextFontSize(content, {
+      widthMm: 40,
+      heightMm: 20,
+      lineHeight: 1.2,
+      authoredBaseFontSizeMm: 10,
+      scaleInlineSizes: true,
+    });
+    expect(scaled).toBeGreaterThan(fixed);
   });
 
   it('never returns less than the minimum', () => {

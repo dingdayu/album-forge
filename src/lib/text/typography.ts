@@ -95,6 +95,11 @@ export function sortTextsByZ(texts: readonly TextDetail[]): TextDetail[] {
  * Resolve the font size used for layout. With `autoFit`, the stored size is a
  * fallback; the box dimensions decide the actual size.
  */
+export function inlineFontScale(typography: TextTypography, effectiveSizeMm: number): number {
+  if (!typography.autoFit || typography.fontSizeMm <= 0) return 1;
+  return effectiveSizeMm / typography.fontSizeMm;
+}
+
 export function effectiveFontSizeMm(
   typography: TextTypography,
   content: string,
@@ -108,5 +113,7 @@ export function effectiveFontSizeMm(
     lineHeight: typography.lineHeight,
     minFontSizeMm: 1,
     maxFontSizeMm: 50,
+    authoredBaseFontSizeMm: typography.fontSizeMm,
+    scaleInlineSizes: true,
   });
 }

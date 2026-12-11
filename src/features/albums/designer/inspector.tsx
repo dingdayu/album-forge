@@ -27,6 +27,7 @@ import { parseRichText, wrapRichText } from '@/lib/text/rich-text';
 import {
   TEXT_FONT_STACKS,
   effectiveFontSizeMm,
+  inlineFontScale,
   readTextTypography,
   type TextTypography,
 } from '@/lib/text/typography';
@@ -194,10 +195,12 @@ export function Inspector({
                   widthMm,
                   storedHeightMm ?? pageHeight * 0.1,
                 );
+                const inlineScale = inlineFontScale(typography, effectiveSizeMm);
                 const wrappedLines = wrapRichText(parseRichText(text.content), {
                   widthMm,
                   fontSizeMm: effectiveSizeMm,
                   lineHeight: typography.lineHeight,
+                  sizeScale: inlineScale,
                 });
                 const contentHeightMm = Math.max(
                   effectiveSizeMm,
