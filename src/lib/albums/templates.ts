@@ -23,6 +23,8 @@ const A4_PORTRAIT = { width: 210, height: 297 } as const;
 const A4_LANDSCAPE = { width: 297, height: 210 } as const;
 const SQUARE_12 = { width: 304.8, height: 304.8 } as const;
 const SQUARE_10 = { width: 254, height: 254 } as const;
+/** 33 × 33.9 cm lay-flat page. The 5.5 cm spine is album metadata. */
+const ALBUM_33 = { width: 330, height: 339 } as const;
 
 interface MmRect {
   x: number;
@@ -200,6 +202,22 @@ const squareTwelveNineGrid: TemplateDefinition = {
   }),
 };
 
+const album33NineGrid: TemplateDefinition = {
+  slug: 'album-33-nine-grid',
+  name: '33 × 33.9 cm · nine grid',
+  description:
+    'Nine equal openings in a 3×3 grid on the 33 × 33.9 cm lay-flat album page. Photos can also be exported individually at 4-inch print size.',
+  category: 'grid',
+  orientation: 'portrait',
+  pageWidthMm: ALBUM_33.width,
+  pageHeightMm: ALBUM_33.height,
+  frames: gridFrames(ALBUM_33.width, ALBUM_33.height, 3, 3, {
+    marginMm: 12,
+    gutterMm: 8,
+    paddingMm: 2,
+  }),
+};
+
 const squareTwelveFeature: TemplateDefinition = {
   slug: 'square-12-feature',
   name: '12 in square · feature',
@@ -297,6 +315,7 @@ const a4PortraitBlank: TemplateDefinition = {
 export const BUILTIN_TEMPLATES: readonly TemplateDetail[] = Object.freeze([
   defineTemplate(a4PortraitFourBySixGrid),
   defineTemplate(a4PortraitNineGrid),
+  defineTemplate(album33NineGrid),
   defineTemplate(squareTwelveNineGrid),
   defineTemplate(squareTwelveFeature),
   defineTemplate(squareTwelveMixed),

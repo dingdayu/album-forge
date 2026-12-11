@@ -119,7 +119,8 @@ export async function createAlbum(input: AlbumCreateInput): Promise<AlbumDetail>
       bleedMm: input.bleedMm ?? DEFAULT_BLEED_MM,
       safeMarginMm: input.safeMarginMm ?? DEFAULT_SAFE_MARGIN_MM,
       background: {},
-      settings: {},
+      settings:
+        input.spineMm === undefined || input.spineMm === null ? {} : { spineMm: input.spineMm },
       revision: 1,
       createdAt: now,
       updatedAt: now,

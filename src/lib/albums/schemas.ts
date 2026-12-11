@@ -144,6 +144,8 @@ export const albumCreateSchema = z.object({
   dpi: z.number().int().min(72).max(1200).optional(),
   bleedMm: z.number().min(0).max(50).optional(),
   safeMarginMm: z.number().min(0).max(50).optional(),
+  /** Lay-flat spine / finished thickness in millimetres (metadata only). */
+  spineMm: z.number().min(0).max(200).optional(),
   templateSlug: slugSchema.optional(),
 });
 

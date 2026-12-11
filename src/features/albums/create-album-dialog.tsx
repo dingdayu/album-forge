@@ -33,15 +33,18 @@ interface PagePreset {
   orientation: AlbumOrientation;
   pageWidthMm: number;
   pageHeightMm: number;
+  /** Lay-flat spine / finished thickness recorded on the album. */
+  spineMm?: number;
   labelKey:
     | 'albums.create.preset.a4Portrait'
     | 'albums.create.preset.a4Landscape'
     | 'albums.create.preset.twelveInch'
     | 'albums.create.preset.tenInch'
-    | 'albums.create.preset.eightByTen';
+    | 'albums.create.preset.eightByTen'
+    | 'albums.create.preset.album33';
 }
 
-const PAGE_PRESETS: readonly PagePreset[] = [
+export const PAGE_PRESETS: readonly PagePreset[] = [
   A4_PORTRAIT,
   {
     id: 'a4-landscape',
@@ -71,9 +74,28 @@ const PAGE_PRESETS: readonly PagePreset[] = [
     pageHeightMm: 254,
     labelKey: 'albums.create.preset.eightByTen',
   },
+  {
+    id: 'album-33',
+    orientation: 'portrait',
+    pageWidthMm: 330,
+    pageHeightMm: 339,
+    spineMm: 55,
+    labelKey: 'albums.create.preset.album33',
+  },
 ];
 
 const BLANK_TEMPLATE = '__blank__';
+
+/** Match an initial template's physical page to a known size preset. */
+export function presetForPageSize(pageWidthMm: number, pageHeightMm: number): PagePreset | null {
+  return (
+    PAGE_PRESETS.find(
+      (preset) =>
+        Math.abs(preset.pageWidthMm - pageWidthMm) < 0.01 &&
+        Math.abs(preset.pageHeightMm - pageHeightMm) < 0.01,
+    ) ?? null
+  );
+}
 
 function formatMm(value: number): string {
   return value.toFixed(1).replace(/\.0+$/, '');
@@ -82,24 +104,30 @@ function formatMm(value: number): string {
 export function CreateAlbumDialog({
   isOpen,
   onOpenChange,
+  initialTemplateSlug,
+  initialPresetId,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  initialTemplateSlug?: string;
+  initialPresetId?: string;
 }) {
   const { t } = useI18n();
   const router = useRouter();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [presetId, setPresetId] = useState<string>(A4_PORTRAIT.id);
-  const [templateSlug, setTemplateSlug] = useState(BLANK_TEMPLATE);
+  const [presetId, setPresetId] = useState<string>(initialPresetId ?? A4_PORTRAIT.id);
+  const [templateSlug, setTemplateSlug] = useState(initialTemplateSlug ?? BLANK_TEMPLATE);
   const [hasNameError, setHasNameError] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const templatesQuery = useTemplates(isOpen);
   const createAlbum = useCreateAlbum();
 
-  const preset = PAGE_PRESETS.find((candidate) => candidate.id === presetId) ?? A4_PORTRAIT;
+  const preset: PagePreset =
+    PAGE_PRESETS.find((candidate) => candidate.id === presetId) ?? A4_PORTRAIT;
   const templates = templatesQuery.data?.items ?? [];
+
   const templateOptions = [
     {
       value: BLANK_TEMPLATE,
@@ -138,6 +166,7 @@ export function CreateAlbumDialog({
       orientation: preset.orientation,
       pageWidthMm: preset.pageWidthMm,
       pageHeightMm: preset.pageHeightMm,
+      spineMm: preset.spineMm,
       templateSlug: templateSlug === BLANK_TEMPLATE ? undefined : templateSlug,
     };
 
@@ -211,7 +240,12 @@ export function CreateAlbumDialog({
           options={templateOptions}
           value={templateSlug}
           onChange={(value) => {
-            if (value) setTemplateSlug(value);
+            if (!value) return;
+            setTemplateSlug(value);
+            const template = templates.find((candidate) => candidate.slug === value);
+            if (!template) return;
+            const match = presetForPageSize(template.pageWidthMm, template.pageHeightMm);
+            if (match) setPresetId(match.id);
           }}
           isLoading={templatesQuery.isPending}
         />

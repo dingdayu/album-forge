@@ -20,6 +20,7 @@ import {
 const EXPECTED_SLUGS = [
   'a4-portrait-4x6-grid',
   'a4-portrait-nine-grid',
+  'album-33-nine-grid',
   'square-12-nine-grid',
   'square-12-feature',
   'square-12-mixed',
@@ -29,7 +30,7 @@ const EXPECTED_SLUGS = [
 ] as const;
 
 describe('built-in layout templates', () => {
-  it('ships at least eight templates with unique slugs', () => {
+  it('ships at least nine templates with unique slugs', () => {
     expect(BUILTIN_TEMPLATES.length).toBeGreaterThanOrEqual(8);
     const slugs = BUILTIN_TEMPLATES.map((template) => template.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
@@ -43,6 +44,7 @@ describe('built-in layout templates', () => {
     expect(counts).toEqual({
       'a4-portrait-4x6-grid': 4,
       'a4-portrait-nine-grid': 9,
+      'album-33-nine-grid': 9,
       'square-12-nine-grid': 9,
       'square-12-feature': 3,
       'square-12-mixed': 5,
@@ -99,6 +101,24 @@ describe('built-in layout templates', () => {
     expect(listTemplates({ category: 'grid' }).every((item) => item.category === 'grid')).toBe(
       true,
     );
+  });
+
+  it('ships the 33 × 33.9 cm nine-grid for individual 4-inch prints', () => {
+    const template = getTemplate('album-33-nine-grid');
+    expect(template).not.toBeNull();
+    expect(template?.pageWidthMm).toBe(330);
+    expect(template?.pageHeightMm).toBe(339);
+    expect(template?.category).toBe('grid');
+    expect(template?.frameCount).toBe(9);
+
+    const widths = new Set(template?.frames.map((frame) => frame.width.toFixed(6)));
+    const heights = new Set(template?.frames.map((frame) => frame.height.toFixed(6)));
+    expect(widths.size).toBe(1);
+    expect(heights.size).toBe(1);
+    for (const frame of template?.frames ?? []) {
+      expect(frame.photoWidthMm).toBeGreaterThan(90);
+      expect(frame.photoHeightMm).toBeGreaterThan(90);
+    }
   });
 
   it('returns template details by slug and null for unknown slugs', () => {
