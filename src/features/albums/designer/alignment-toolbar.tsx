@@ -11,8 +11,8 @@ import type { AlbumPageDetail, FrameDetail } from '@/lib/albums/types';
 
 export interface AlignmentToolbarProps {
   page: AlbumPageDetail;
-  frame: FrameDetail | null;
-  onAlignFrame: (axis: 'x' | 'y', mode: 'start' | 'center' | 'end') => void;
+  selectedFrames: readonly FrameDetail[];
+  onAlignFrames: (axis: 'x' | 'y', mode: 'start' | 'center' | 'end') => void;
   onDistribute: (axis: 'x' | 'y') => void;
 }
 
@@ -26,14 +26,20 @@ interface AlignButton {
 
 export function AlignmentToolbar({
   page,
-  frame,
-  onAlignFrame,
+  selectedFrames,
+  onAlignFrames,
   onDistribute,
 }: AlignmentToolbarProps) {
   const { t } = useI18n();
-  const hasFrame = frame !== null && !frame.locked;
-  const canDistribute =
-    page.frames.length >= 3 && page.frames.every((candidate) => !candidate.locked);
+  const unlockedSelected = selectedFrames.filter((frame) => !frame.locked);
+  const unlockedPage = page.frames.filter((frame) => !frame.locked);
+  const hasFrame = unlockedSelected.length > 0;
+  const distributionFrames = unlockedSelected.length >= 3 ? unlockedSelected : unlockedPage;
+  const canDistribute = distributionFrames.length >= 3;
+  const scope =
+    unlockedSelected.length >= 3
+      ? t('designer.align.scopeSelected', { count: distributionFrames.length })
+      : t('designer.align.scopePage', { count: distributionFrames.length });
 
   const alignButtons: AlignButton[] = [
     {
@@ -41,42 +47,42 @@ export function AlignmentToolbar({
       icon: 'alignLeft',
       label: t('designer.align.left'),
       disabled: !hasFrame,
-      onClick: () => onAlignFrame('x', 'start'),
+      onClick: () => onAlignFrames('x', 'start'),
     },
     {
       key: 'centerX',
       icon: 'alignCenterX',
       label: t('designer.align.centerX'),
       disabled: !hasFrame,
-      onClick: () => onAlignFrame('x', 'center'),
+      onClick: () => onAlignFrames('x', 'center'),
     },
     {
       key: 'right',
       icon: 'alignRight',
       label: t('designer.align.right'),
       disabled: !hasFrame,
-      onClick: () => onAlignFrame('x', 'end'),
+      onClick: () => onAlignFrames('x', 'end'),
     },
     {
       key: 'top',
       icon: 'alignTop',
       label: t('designer.align.top'),
       disabled: !hasFrame,
-      onClick: () => onAlignFrame('y', 'start'),
+      onClick: () => onAlignFrames('y', 'start'),
     },
     {
       key: 'centerY',
       icon: 'alignCenterY',
       label: t('designer.align.centerY'),
       disabled: !hasFrame,
-      onClick: () => onAlignFrame('y', 'center'),
+      onClick: () => onAlignFrames('y', 'center'),
     },
     {
       key: 'bottom',
       icon: 'alignBottom',
       label: t('designer.align.bottom'),
       disabled: !hasFrame,
-      onClick: () => onAlignFrame('y', 'end'),
+      onClick: () => onAlignFrames('y', 'end'),
     },
   ];
 
@@ -101,6 +107,9 @@ export function AlignmentToolbar({
         ))}
         <Text type="label" color="accent">
           {t('designer.align.distribute')}
+        </Text>
+        <Text type="supporting" color="secondary">
+          {scope}
         </Text>
         <Button
           label={t('designer.align.distributeX')}

@@ -49,9 +49,10 @@ export interface PageCanvasProps {
   bleedMm: number;
   safeMarginMm: number;
   selectedFrameId: string | null;
+  selectedFrameIds: readonly string[];
   selectedTextId: string | null;
   assetAspects: ReadonlyMap<string, number>;
-  onSelectFrame: (frameId: string | null) => void;
+  onSelectFrame: (frameId: string | null, additive?: boolean) => void;
   onSelectText: (textId: string | null) => void;
   onCommitFrame: (frameId: string, rect: NormalizedRect) => void;
   onCommitText: (
@@ -71,6 +72,7 @@ export function PageCanvas({
   bleedMm,
   safeMarginMm,
   selectedFrameId,
+  selectedFrameIds,
   selectedTextId,
   assetAspects,
   onSelectFrame,
@@ -179,9 +181,10 @@ export function PageCanvas({
     const point = pointerMm(event);
     if (!point) return;
     svgRef.current?.setPointerCapture(event.pointerId);
-    onSelectFrame(frame.id);
+    onSelectFrame(frame.id, event.shiftKey || event.metaKey);
     onSelectText(null);
     setTextDrag(null);
+    if (event.shiftKey || event.metaKey) return;
     setDrag({
       frameId: frame.id,
       mode,
@@ -428,7 +431,8 @@ export function PageCanvas({
           frame.assetId !== null &&
           assetAspect !== undefined &&
           !isNeutralRecipe(recipe);
-        const isSelected = selectedFrameId === frame.id;
+        const isSelected = selectedFrameIds.includes(frame.id);
+        const isSelectedPrimary = selectedFrameId === frame.id;
         const isDragging = drag?.frameId === frame.id;
 
         return (
@@ -531,7 +535,7 @@ export function PageCanvas({
               />
             </foreignObject>
 
-            {isSelected && !frame.locked && (
+            {isSelectedPrimary && !frame.locked && (
               <rect
                 x={xMm + widthMm - handleSize}
                 y={yMm + heightMm - handleSize}

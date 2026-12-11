@@ -100,6 +100,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
   const [activePageId, setActivePageId] = useState<string | null>(null);
   const [draft, setDraft] = useState<AlbumPageDetail | null>(null);
   const [selectedFrameId, setSelectedFrameId] = useState<string | null>(null);
+  const [selectedFrameIds, setSelectedFrameIds] = useState<string[]>([]);
   const [selectedTextId, setSelectedTextId] = useState<string | null>(null);
   const [history, setHistory] = useState<AlbumPageDetail[]>([]);
   const [future, setFuture] = useState<AlbumPageDetail[]>([]);
@@ -160,6 +161,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
     setActivePageId(firstPage?.id ?? null);
     setDraft(firstPage);
     setSelectedFrameId(firstPage?.frames[0]?.id ?? null);
+    setSelectedFrameIds(firstPage?.frames[0]?.id ? [firstPage.frames[0].id] : []);
     setSaveState('saved');
   }, [album]);
 
@@ -173,7 +175,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
     }
     setActivePageId(pageId);
     setDraft(clonePage(page));
-    setSelectedFrameId(page.frames[0]?.id ?? null);
+    setFrameSelection(page.frames[0]?.id ?? null);
     setSelectedTextId(null);
     setHistory([]);
     setFuture([]);
@@ -203,14 +205,25 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
     );
   }
 
-  function alignFrame(axis: 'x' | 'y', mode: 'start' | 'center' | 'end'): void {
-    if (!selectedFrame || selectedFrame.locked) return;
-    commitRect(selectedFrame.id, alignRect(frameRect(selectedFrame), axis, mode));
+  function alignFrames(axis: 'x' | 'y', mode: 'start' | 'center' | 'end'): void {
+    if (!draft) return;
+    const selected = new Set(selectedFrameIds);
+    if (selected.size === 0) return;
+    commitFrames(
+      draft.frames.map((frame) =>
+        selected.has(frame.id) && !frame.locked
+          ? { ...frame, ...alignRect(frameRect(frame), axis, mode) }
+          : frame,
+      ),
+    );
   }
 
   function distributeFrames(axis: 'x' | 'y'): void {
     if (!draft) return;
-    const targets = draft.frames.filter((frame) => !frame.locked);
+    const selected = draft.frames.filter(
+      (frame) => selectedFrameIds.includes(frame.id) && !frame.locked,
+    );
+    const targets = selected.length >= 3 ? selected : draft.frames.filter((frame) => !frame.locked);
     if (targets.length < 3) return;
     const positions = distributePositions(targets, axis);
     if (positions.size === 0) return;
@@ -236,14 +249,34 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
     commitTexts(draft.texts.map((text) => (text.id === textId ? { ...text, ...patch } : text)));
   }
 
-  function selectFrame(frameId: string | null): void {
+  function setFrameSelection(frameId: string | null): void {
     setSelectedFrameId(frameId);
-    if (frameId) setSelectedTextId(null);
+    setSelectedFrameIds(frameId ? [frameId] : []);
+  }
+
+  function selectFrame(frameId: string | null, additive = false): void {
+    if (!frameId) {
+      setFrameSelection(null);
+      setSelectedTextId(null);
+      return;
+    }
+    if (additive) {
+      setSelectedFrameIds((current) => {
+        const next = current.includes(frameId)
+          ? current.filter((id) => id !== frameId)
+          : [...current, frameId];
+        setSelectedFrameId(next.includes(frameId) ? frameId : (next[next.length - 1] ?? null));
+        return next;
+      });
+    } else {
+      setFrameSelection(frameId);
+    }
+    setSelectedTextId(null);
   }
 
   function selectText(textId: string | null): void {
     setSelectedTextId(textId);
-    if (textId) setSelectedFrameId(null);
+    if (textId) setFrameSelection(null);
   }
 
   function commitTextPosition(
@@ -307,7 +340,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
     };
     commitTexts([...draft.texts, text]);
     setSelectedTextId(text.id);
-    setSelectedFrameId(null);
+    setFrameSelection(null);
   }
 
   async function saveDraft(): Promise<boolean> {
@@ -326,7 +359,14 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
         return true;
       }
       const previousIndex = savingDraft.frames.findIndex((frame) => frame.id === selectedFrameId);
+      const previousIds = new Set(selectedFrameIds);
+      const nextSelectedIds = savingDraft.frames
+        .map((frame, index) =>
+          previousIds.has(frame.id) ? result.page.frames[index]?.id : undefined,
+        )
+        .filter((id): id is string => Boolean(id));
       setDraft(result.page);
+      setSelectedFrameIds(nextSelectedIds);
       setSelectedFrameId(
         selectedTextId
           ? null
@@ -340,7 +380,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
         const latest = refreshed.data?.album.pages.find((page) => page.id === draft.id);
         if (latest) {
           setDraft(latest);
-          setSelectedFrameId(selectedTextId ? null : (latest.frames[0]?.id ?? null));
+          setFrameSelection(selectedTextId ? null : (latest.frames[0]?.id ?? null));
         }
         setSaveState('saved');
         showToast({
@@ -374,7 +414,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
     setHistory((current) => current.slice(0, -1));
     setFuture((current) => [draft, ...current].slice(0, 50));
     setDraft(previous);
-    setSelectedFrameId(previous.frames[0]?.id ?? null);
+    setFrameSelection(previous.frames[0]?.id ?? null);
     setSaveState('dirty');
   }
 
@@ -384,7 +424,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
     setFuture((current) => current.slice(1));
     setHistory((current) => [...current.slice(-49), draft]);
     setDraft(next);
-    setSelectedFrameId(next.frames[0]?.id ?? null);
+    setFrameSelection(next.frames[0]?.id ?? null);
     setSaveState('dirty');
   }
 
@@ -396,7 +436,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
     const result = await addPage.mutateAsync({});
     setActivePageId(result.page.id);
     setDraft(result.page);
-    setSelectedFrameId(result.page.frames[0]?.id ?? null);
+    setFrameSelection(result.page.frames[0]?.id ?? null);
     setSelectedTextId(null);
     setHistory([]);
     setFuture([]);
@@ -410,7 +450,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
     const next = remaining[0] ?? null;
     setActivePageId(next?.id ?? null);
     setDraft(next);
-    setSelectedFrameId(next?.frames[0]?.id ?? null);
+    setFrameSelection(next?.frames[0]?.id ?? null);
     setSelectedTextId(null);
     setHistory([]);
     setFuture([]);
@@ -425,7 +465,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
       setHistory((current) => [...current.slice(-49), draft]);
       setFuture([]);
       setDraft(result.page);
-      setSelectedFrameId(result.page.frames[0]?.id ?? null);
+      setFrameSelection(result.page.frames[0]?.id ?? null);
       setSelectedTextId(null);
       setSaveState('saved');
       setPendingTemplate(null);
@@ -438,7 +478,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
     if (!draft) return;
     const target = selectedFrame ?? draft.frames.find((frame) => !frame.assetId) ?? draft.frames[0];
     if (!target) return;
-    setSelectedFrameId(target.id);
+    setFrameSelection(target.id);
     setSelectedTextId(null);
     patchFrame(target.id, { assetId });
   }
@@ -480,6 +520,9 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
   }
 
   const targetPage = draft;
+  const selectedFrames = targetPage
+    ? targetPage.frames.filter((frame) => selectedFrameIds.includes(frame.id))
+    : [];
   const canPlace = Boolean(targetPage && targetPage.frames.length > 0);
 
   return (
@@ -622,8 +665,8 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
                 <>
                   <AlignmentToolbar
                     page={targetPage}
-                    frame={selectedFrame}
-                    onAlignFrame={alignFrame}
+                    selectedFrames={selectedFrames}
+                    onAlignFrames={alignFrames}
                     onDistribute={distributeFrames}
                   />
                   <VStack width="100%" align="center" style={{ flex: 1, minHeight: 0 }}>
@@ -632,6 +675,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
                       bleedMm={album.bleedMm}
                       safeMarginMm={album.safeMarginMm}
                       selectedFrameId={selectedFrameId}
+                      selectedFrameIds={selectedFrameIds}
                       selectedTextId={selectedTextId}
                       assetAspects={assetAspects}
                       onSelectFrame={selectFrame}
