@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   clampFrameToPage,
   moveRect,
+  rectsIntersect,
   recipeDimensions,
   recipeImageTransform,
   resizeRect,
@@ -50,6 +51,27 @@ describe('album designer geometry', () => {
     expect(clamped.y).toBeCloseTo(0.99, 10);
     expect(clamped.width).toBe(1);
     expect(clamped.height).toBe(0.01);
+  });
+
+  it('detects frame intersection with a marquee', () => {
+    expect(
+      rectsIntersect(
+        { x: 0.1, y: 0.1, width: 0.3, height: 0.3 },
+        { x: 0.2, y: 0.2, width: 0.3, height: 0.3 },
+      ),
+    ).toBe(true);
+    expect(
+      rectsIntersect(
+        { x: 0.1, y: 0.1, width: 0.1, height: 0.1 },
+        { x: 0.3, y: 0.3, width: 0.1, height: 0.1 },
+      ),
+    ).toBe(false);
+    expect(
+      rectsIntersect(
+        { x: 0.1, y: 0.1, width: 0.1, height: 0.1 },
+        { x: 0.2, y: 0.1, width: 0.1, height: 0.1 },
+      ),
+    ).toBe(false);
   });
 
   it('rounds millimetres to one decimal place', () => {

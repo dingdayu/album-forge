@@ -279,6 +279,20 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
     if (textId) setFrameSelection(null);
   }
 
+  function selectMarquee(frameIds: string[], additive: boolean): void {
+    setSelectedTextId(null);
+    if (additive) {
+      setSelectedFrameIds((current) => {
+        const next = [...new Set([...current, ...frameIds])];
+        setSelectedFrameId(frameIds[0] ?? current[current.length - 1] ?? null);
+        return next;
+      });
+    } else {
+      setSelectedFrameIds(frameIds);
+      setSelectedFrameId(frameIds[0] ?? null);
+    }
+  }
+
   function commitTextPosition(
     textId: string,
     patch: { positionX?: number; positionY?: number; width?: number; height?: number },
@@ -682,6 +696,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
                       onSelectText={selectText}
                       onCommitFrame={commitRect}
                       onCommitText={commitTextPosition}
+                      onMarqueeSelect={selectMarquee}
                     />
                   </VStack>
                 </>

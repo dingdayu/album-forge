@@ -14,6 +14,7 @@ import {
   moveRect,
   recipeDimensions,
   recipeImageTransform,
+  rectsIntersect,
   resizeRect,
   type NormalizedRect,
 } from './geometry';
@@ -27,6 +28,12 @@ interface DragState {
   startRect: NormalizedRect;
   currentRect: NormalizedRect;
   guides: SnapGuide[];
+}
+
+interface MarqueeState {
+  start: { x: number; y: number };
+  current: { x: number; y: number };
+  additive: boolean;
 }
 
 interface TextDragState {
@@ -59,6 +66,7 @@ export interface PageCanvasProps {
     textId: string,
     patch: { positionX?: number; positionY?: number; width?: number; height?: number },
   ) => void;
+  onMarqueeSelect: (frameIds: string[], additive: boolean) => void;
 }
 
 function previewUrl(assetId: string): string {
@@ -79,11 +87,13 @@ export function PageCanvas({
   onSelectText,
   onCommitFrame,
   onCommitText,
+  onMarqueeSelect,
 }: PageCanvasProps) {
   const { t } = useI18n();
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   const [textDrag, setTextDrag] = useState<TextDragState | null>(null);
+  const [marquee, setMarquee] = useState<MarqueeState | null>(null);
 
   const pageWidth = page.pageWidthMm;
   const pageHeight = page.pageHeightMm;
@@ -225,7 +235,29 @@ export function PageCanvas({
     });
   }
 
+  function beginMarquee(event: React.PointerEvent<Element>) {
+    event.preventDefault();
+    event.stopPropagation();
+    const point = pointerMm(event);
+    if (!point) return;
+    svgRef.current?.setPointerCapture(event.pointerId);
+    onSelectText(null);
+    setDrag(null);
+    setTextDrag(null);
+    setMarquee({
+      start: point,
+      current: point,
+      additive: event.shiftKey || event.metaKey,
+    });
+  }
+
   function handlePointerMove(event: React.PointerEvent<SVGSVGElement>) {
+    if (marquee) {
+      const point = pointerMm(event);
+      if (!point) return;
+      setMarquee({ ...marquee, current: point });
+      return;
+    }
     if (textDrag) {
       const point = pointerMm(event);
       if (!point) return;
@@ -312,6 +344,34 @@ export function PageCanvas({
   }
 
   function endDrag(event: React.PointerEvent<SVGSVGElement>) {
+    if (marquee) {
+      if (svgRef.current?.hasPointerCapture(event.pointerId)) {
+        svgRef.current.releasePointerCapture(event.pointerId);
+      }
+      const minX = Math.max(0, Math.min(marquee.start.x, marquee.current.x));
+      const minY = Math.max(0, Math.min(marquee.start.y, marquee.current.y));
+      const maxX = Math.min(pageWidth, Math.max(marquee.start.x, marquee.current.x));
+      const maxY = Math.min(pageHeight, Math.max(marquee.start.y, marquee.current.y));
+      const width = Math.max(0, maxX - minX);
+      const height = Math.max(0, maxY - minY);
+      const clickThreshold = Math.max(2, Math.min(pageWidth, pageHeight) * 0.005);
+      if (width < clickThreshold && height < clickThreshold) {
+        if (!marquee.additive) onMarqueeSelect([], false);
+      } else {
+        const rect = {
+          x: minX / pageWidth,
+          y: minY / pageHeight,
+          width: width / pageWidth,
+          height: height / pageHeight,
+        };
+        const ids = page.frames
+          .filter((frame) => !frame.locked && rectsIntersect(frameRect(frame), rect))
+          .map((frame) => frame.id);
+        onMarqueeSelect(ids, marquee.additive);
+      }
+      setMarquee(null);
+      return;
+    }
     if (textDrag) {
       if (svgRef.current?.hasPointerCapture(event.pointerId)) {
         svgRef.current.releasePointerCapture(event.pointerId);
@@ -363,10 +423,7 @@ export function PageCanvas({
         width={pageWidth + bleedMm * 2}
         height={pageHeight + bleedMm * 2}
         fill="var(--color-background-muted)"
-        onPointerDown={() => {
-          onSelectFrame(null);
-          onSelectText(null);
-        }}
+        onPointerDown={beginMarquee}
       />
 
       <rect
@@ -378,10 +435,7 @@ export function PageCanvas({
         stroke="var(--color-border)"
         strokeWidth={strokeWidth}
         vectorEffect="non-scaling-stroke"
-        onPointerDown={() => {
-          onSelectFrame(null);
-          onSelectText(null);
-        }}
+        onPointerDown={beginMarquee}
       />
 
       {safeMarginMm > 0 && (
@@ -565,6 +619,28 @@ export function PageCanvas({
           </g>
         );
       })}
+
+      {marquee &&
+        (() => {
+          const x = Math.min(marquee.start.x, marquee.current.x);
+          const y = Math.min(marquee.start.y, marquee.current.y);
+          const width = Math.abs(marquee.current.x - marquee.start.x);
+          const height = Math.abs(marquee.current.y - marquee.start.y);
+          return (
+            <rect
+              x={x}
+              y={y}
+              width={width}
+              height={height}
+              fill="var(--color-accent-muted)"
+              stroke="var(--color-accent)"
+              strokeWidth={strokeWidth}
+              strokeDasharray="4 4"
+              vectorEffect="non-scaling-stroke"
+              pointerEvents="none"
+            />
+          );
+        })()}
 
       {(textDrag?.guides ?? drag?.guides ?? []).map((guide) => (
         <line

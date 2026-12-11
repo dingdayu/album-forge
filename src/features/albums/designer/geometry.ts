@@ -61,6 +61,10 @@ export function frameRect(frame: FrameDetail): NormalizedRect {
   return { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
 }
 
+export function rectsIntersect(a: NormalizedRect, b: NormalizedRect): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
 export function rectsEqual(a: NormalizedRect, b: NormalizedRect, tolerance = 1e-6): boolean {
   return (
     Math.abs(a.x - b.x) <= tolerance &&
