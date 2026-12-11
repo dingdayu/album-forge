@@ -4,6 +4,7 @@ const TEMPLATE_LABEL_KEYS: Record<string, MessageKey> = {
   'a4-portrait-4x6-grid': 'templates.builtin.a4-portrait-4x6-grid',
   'a4-portrait-nine-grid': 'templates.builtin.a4-portrait-nine-grid',
   'album-33-nine-grid': 'templates.builtin.album-33-nine-grid',
+  'album-33-nine-grid-4cun': 'templates.builtin.album-33-nine-grid-4cun',
   'square-12-nine-grid': 'templates.builtin.square-12-nine-grid',
   'square-12-feature': 'templates.builtin.square-12-feature',
   'square-12-mixed': 'templates.builtin.square-12-mixed',

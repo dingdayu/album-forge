@@ -625,6 +625,7 @@ export const zhCN: Messages = {
   'templates.builtin.a4-portrait-4x6-grid': 'A4 竖版 · 4 × 6 网格',
   'templates.builtin.a4-portrait-nine-grid': 'A4 竖版 · 九宫格',
   'templates.builtin.album-33-nine-grid': '33 × 33.9 厘米 · 九宫格',
+  'templates.builtin.album-33-nine-grid-4cun': '33 × 33.9 厘米 · 九宫格（严格 4 寸）',
   'templates.builtin.square-12-nine-grid': '12 英寸方形 · 九宫格',
   'templates.builtin.square-12-feature': '12 英寸方形 · 大图页',
   'templates.builtin.square-12-mixed': '12 英寸方形 · 混合版式',

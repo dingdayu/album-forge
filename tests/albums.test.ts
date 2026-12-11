@@ -21,6 +21,7 @@ const EXPECTED_SLUGS = [
   'a4-portrait-4x6-grid',
   'a4-portrait-nine-grid',
   'album-33-nine-grid',
+  'album-33-nine-grid-4cun',
   'square-12-nine-grid',
   'square-12-feature',
   'square-12-mixed',
@@ -30,7 +31,7 @@ const EXPECTED_SLUGS = [
 ] as const;
 
 describe('built-in layout templates', () => {
-  it('ships at least nine templates with unique slugs', () => {
+  it('ships at least ten templates with unique slugs', () => {
     expect(BUILTIN_TEMPLATES.length).toBeGreaterThanOrEqual(8);
     const slugs = BUILTIN_TEMPLATES.map((template) => template.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
@@ -45,6 +46,7 @@ describe('built-in layout templates', () => {
       'a4-portrait-4x6-grid': 4,
       'a4-portrait-nine-grid': 9,
       'album-33-nine-grid': 9,
+      'album-33-nine-grid-4cun': 9,
       'square-12-nine-grid': 9,
       'square-12-feature': 3,
       'square-12-mixed': 5,
@@ -118,6 +120,20 @@ describe('built-in layout templates', () => {
     for (const frame of template?.frames ?? []) {
       expect(frame.photoWidthMm).toBeGreaterThan(90);
       expect(frame.photoHeightMm).toBeGreaterThan(90);
+    }
+  });
+
+  it('ships an exact 4-inch nine-grid whose openings match the print size', () => {
+    const template = getTemplate('album-33-nine-grid-4cun');
+    expect(template).not.toBeNull();
+    expect(template?.pageWidthMm).toBe(330);
+    expect(template?.pageHeightMm).toBe(339);
+    expect(template?.frameCount).toBe(9);
+    for (const frame of template?.frames ?? []) {
+      expect(frame.photoWidthMm).toBeCloseTo(76.2, 6);
+      expect(frame.photoHeightMm).toBeCloseTo(101.6, 6);
+      expect(frame.width * (template?.pageWidthMm ?? 1)).toBeCloseTo(76.2, 3);
+      expect(frame.height * (template?.pageHeightMm ?? 1)).toBeCloseTo(101.6, 3);
     }
   });
 

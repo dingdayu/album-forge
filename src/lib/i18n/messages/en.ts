@@ -648,6 +648,7 @@ export const en = {
   'templates.builtin.a4-portrait-4x6-grid': 'A4 portrait · 4 × 6 grid',
   'templates.builtin.a4-portrait-nine-grid': 'A4 portrait · nine grid',
   'templates.builtin.album-33-nine-grid': '33 × 33.9 cm · nine grid',
+  'templates.builtin.album-33-nine-grid-4cun': '33 × 33.9 cm · nine grid · exact 4-inch',
   'templates.builtin.square-12-nine-grid': '12 in square · nine grid',
   'templates.builtin.square-12-feature': '12 in square · feature page',
   'templates.builtin.square-12-mixed': '12 in square · mixed layout',

@@ -218,6 +218,30 @@ const album33NineGrid: TemplateDefinition = {
   }),
 };
 
+const album33NineGrid4cun: TemplateDefinition = {
+  slug: 'album-33-nine-grid-4cun',
+  name: '33 × 33.9 cm · nine grid · exact 4-inch',
+  description:
+    'Nine 4-inch (76.2 × 101.6 mm) openings in a centred 3×3 grid. Each page opening matches the individual 4-inch print exactly, so the designer and the print agree.',
+  category: 'grid',
+  orientation: 'portrait',
+  pageWidthMm: ALBUM_33.width,
+  pageHeightMm: ALBUM_33.height,
+  frames: framesFromMm(
+    ALBUM_33.width,
+    ALBUM_33.height,
+    [0, 1, 2].flatMap((row) =>
+      [0, 1, 2].map((column) => ({
+        x: 44.7 + column * (76.2 + 6),
+        y: 11.1 + row * (101.6 + 6),
+        width: 76.2,
+        height: 101.6,
+      })),
+    ),
+    0,
+  ),
+};
+
 const squareTwelveFeature: TemplateDefinition = {
   slug: 'square-12-feature',
   name: '12 in square · feature',
@@ -316,6 +340,7 @@ export const BUILTIN_TEMPLATES: readonly TemplateDetail[] = Object.freeze([
   defineTemplate(a4PortraitFourBySixGrid),
   defineTemplate(a4PortraitNineGrid),
   defineTemplate(album33NineGrid),
+  defineTemplate(album33NineGrid4cun),
   defineTemplate(squareTwelveNineGrid),
   defineTemplate(squareTwelveFeature),
   defineTemplate(squareTwelveMixed),
