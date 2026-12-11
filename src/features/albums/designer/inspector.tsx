@@ -284,12 +284,15 @@ export function Inspector({
                           size="sm"
                           value={roundTenth(widthMm)}
                           min={10}
-                          max={roundMm(pageWidth)}
+                          max={roundMm(Math.max(10, (1 - positionX) * pageWidth))}
                           step={1}
                           units={t('designer.inspector.mm')}
                           onChange={(value) =>
                             onPatchText(text.id, {
-                              width: Math.min(1, Math.max(10 / pageWidth, value / pageWidth)),
+                              width: Math.min(
+                                1 - positionX,
+                                Math.max(10 / pageWidth, value / pageWidth),
+                              ),
                             })
                           }
                         />
@@ -298,12 +301,15 @@ export function Inspector({
                           size="sm"
                           value={roundTenth(boxHeightMm)}
                           min={10}
-                          max={roundMm(pageHeight)}
+                          max={roundMm(Math.max(10, (1 - positionY) * pageHeight))}
                           step={1}
                           units={t('designer.inspector.mm')}
                           onChange={(value) =>
                             onPatchText(text.id, {
-                              height: Math.min(1, Math.max(10 / pageHeight, value / pageHeight)),
+                              height: Math.min(
+                                1 - positionY,
+                                Math.max(10 / pageHeight, value / pageHeight),
+                              ),
                             })
                           }
                         />
@@ -342,9 +348,21 @@ export function Inspector({
                           ]}
                           value={xChoice}
                           onChange={(value) => {
-                            if (value === 'left') onPatchText(text.id, { positionX: 0 });
-                            if (value === 'center') onPatchText(text.id, { positionX: xCenter });
-                            if (value === 'right') onPatchText(text.id, { positionX: xRight });
+                            if (value === 'left')
+                              onPatchText(text.id, {
+                                positionX: 0,
+                                width: Math.min(boxWidth, 1),
+                              });
+                            if (value === 'center')
+                              onPatchText(text.id, {
+                                positionX: xCenter,
+                                width: Math.min(boxWidth, 1 - xCenter),
+                              });
+                            if (value === 'right')
+                              onPatchText(text.id, {
+                                positionX: xRight,
+                                width: Math.min(boxWidth, 1 - xRight),
+                              });
                           }}
                         />
                         <Selector
@@ -358,9 +376,21 @@ export function Inspector({
                           ]}
                           value={yChoice}
                           onChange={(value) => {
-                            if (value === 'top') onPatchText(text.id, { positionY: 0 });
-                            if (value === 'middle') onPatchText(text.id, { positionY: yMiddle });
-                            if (value === 'bottom') onPatchText(text.id, { positionY: yBottom });
+                            if (value === 'top')
+                              onPatchText(text.id, {
+                                positionY: 0,
+                                height: Math.min(boxHeight, 1),
+                              });
+                            if (value === 'middle')
+                              onPatchText(text.id, {
+                                positionY: yMiddle,
+                                height: Math.min(boxHeight, 1 - yMiddle),
+                              });
+                            if (value === 'bottom')
+                              onPatchText(text.id, {
+                                positionY: yBottom,
+                                height: Math.min(boxHeight, 1 - yBottom),
+                              });
                           }}
                         />
                       </Grid>
