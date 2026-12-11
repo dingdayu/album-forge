@@ -29,6 +29,7 @@ import {
   useRetryExportJob,
 } from '@/features/albums/hooks';
 import { ApiError } from '@/lib/api/client';
+import type { PhotoExportOrientation, PhotoExportSize } from '@/lib/export/photo-types';
 import type { ExportJobStatus, ExportJobSummary } from '@/lib/export/job-types';
 import type { ExportIssue } from '@/lib/export/types';
 import type { MessageKey } from '@/lib/i18n/translate';
@@ -117,6 +118,11 @@ export function ExportDialog({
   const [cropMarks, setCropMarks] = useState(true);
   const [bleedArtwork, setBleedArtwork] = useState(true);
   const [colorSpace, setColorSpace] = useState<'srgb' | 'cmyk'>('srgb');
+  const [photoSize, setPhotoSize] = useState<PhotoExportSize>('4cun');
+  const [photoOrientation, setPhotoOrientation] = useState<PhotoExportOrientation>('auto');
+  const [isExportingPhotos, setIsExportingPhotos] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [photoResult, setPhotoResult] = useState<{ photos: number } | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
@@ -157,6 +163,25 @@ export function ExportDialog({
       setExportError(error instanceof ApiError ? error.message : t('designer.export.error'));
     } finally {
       setIsExporting(false);
+    }
+  }
+
+  async function downloadPhotos(): Promise<void> {
+    setIsExportingPhotos(true);
+    setPhotoError(null);
+    setPhotoResult(null);
+    try {
+      const exportResult = await albumsApi.exportPhotos(albumId, {
+        size: photoSize,
+        orientation: photoOrientation,
+        dpi,
+      });
+      saveBlob(exportResult.blob, exportResult.filename);
+      setPhotoResult({ photos: exportResult.photos });
+    } catch (error) {
+      setPhotoError(error instanceof ApiError ? error.message : t('designer.export.photos.error'));
+    } finally {
+      setIsExportingPhotos(false);
     }
   }
 
@@ -340,6 +365,90 @@ export function ExportDialog({
                       </HStack>
                     </VStack>
                   ))}
+                </VStack>
+
+                <Divider variant="subtle" />
+
+                <VStack gap={3}>
+                  <HStack justify="between" vAlign="center" gap={2} wrap="wrap">
+                    <VStack gap={1}>
+                      <Text weight="semibold">{t('designer.export.photos.title')}</Text>
+                      <Text type="supporting" color="secondary">
+                        {t('designer.export.photos.description')}
+                      </Text>
+                    </VStack>
+                    <Badge variant="info" label={t('designer.export.photos.badge')} />
+                  </HStack>
+
+                  <HStack gap={3} vAlign="end" wrap="wrap">
+                    <VStack width={260}>
+                      <Selector
+                        label={t('designer.export.photos.size')}
+                        options={[
+                          { value: '4cun', label: t('designer.export.photos.size.4cun') },
+                          { value: '4r', label: t('designer.export.photos.size.4r') },
+                        ]}
+                        value={photoSize}
+                        onChange={(value) => {
+                          if (value === '4cun' || value === '4r') setPhotoSize(value);
+                        }}
+                      />
+                    </VStack>
+                    <VStack width={180}>
+                      <Selector
+                        label={t('designer.export.photos.orientation')}
+                        options={[
+                          { value: 'auto', label: t('designer.export.photos.orientation.auto') },
+                          {
+                            value: 'portrait',
+                            label: t('designer.export.photos.orientation.portrait'),
+                          },
+                          {
+                            value: 'landscape',
+                            label: t('designer.export.photos.orientation.landscape'),
+                          },
+                        ]}
+                        value={photoOrientation}
+                        onChange={(value) => {
+                          if (value === 'auto' || value === 'portrait' || value === 'landscape') {
+                            setPhotoOrientation(value);
+                          }
+                        }}
+                      />
+                    </VStack>
+                    <Button
+                      label={
+                        isExportingPhotos
+                          ? t('designer.export.photos.exporting')
+                          : t('designer.export.photos.action')
+                      }
+                      variant="secondary"
+                      icon={<StudioIcon name="images" />}
+                      isLoading={isExportingPhotos}
+                      isDisabled={!hasPages || isExportingPhotos}
+                      onClick={() => void downloadPhotos()}
+                    />
+                  </HStack>
+
+                  <Text type="supporting" color="secondary">
+                    {t('designer.export.photos.hint')}
+                  </Text>
+
+                  {photoError && (
+                    <Banner
+                      status="error"
+                      title={t('designer.export.photos.error')}
+                      description={photoError}
+                      isDismissable
+                      onDismiss={() => setPhotoError(null)}
+                    />
+                  )}
+                  {photoResult && (
+                    <Banner
+                      status="success"
+                      title={t('designer.export.photos.success', { count: photoResult.photos })}
+                    />
+                  )}
                 </VStack>
 
                 <Divider variant="subtle" />

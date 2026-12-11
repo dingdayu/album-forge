@@ -6,6 +6,7 @@ import type {
   ExportJobResponse,
 } from '@/lib/export/job-types';
 import type { AlbumValidationResult } from '@/lib/export/types';
+import type { PhotoExportOrientation, PhotoExportSize } from '@/lib/export/photo-types';
 import type {
   AlbumDetail,
   AlbumListResponse,
@@ -56,6 +57,7 @@ export interface CreateAlbumInput {
   dpi?: number;
   bleedMm?: number;
   safeMarginMm?: number;
+  spineMm?: number;
   templateSlug?: string;
 }
 
@@ -112,6 +114,20 @@ export interface ExportPdfResponse {
   filename: string;
   pages: number;
   dpi: number;
+}
+
+export interface ExportPhotosInput {
+  size?: PhotoExportSize;
+  orientation?: PhotoExportOrientation;
+  dpi?: number;
+  pageIds?: string[];
+}
+
+export interface ExportPhotosResponse {
+  blob: Blob;
+  filename: string;
+  photos: number;
+  pages: number;
 }
 
 export interface PhotoAnalysisResponse {
@@ -222,6 +238,35 @@ export const albumsApi = {
       filename: match?.[1] ?? 'album.pdf',
       pages: Number(response.headers.get('x-albumforge-pages') ?? '0'),
       dpi: Number(response.headers.get('x-albumforge-dpi') ?? input.dpi),
+    };
+  },
+
+  exportPhotos: async (id: string, input: ExportPhotosInput): Promise<ExportPhotosResponse> => {
+    const response = await fetch(`${albumPath(id)}/photos/export`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/zip' },
+      body: JSON.stringify(input),
+      cache: 'no-store',
+    });
+    if (!response.ok) {
+      let message = `Photo export failed with status ${response.status}`;
+      let code = 'photo_export_failed';
+      try {
+        const body = (await response.json()) as { error?: { message?: string; code?: string } };
+        message = body.error?.message ?? message;
+        code = body.error?.code ?? code;
+      } catch {
+        // Keep the status fallback.
+      }
+      throw new ApiError(message, { status: response.status, code });
+    }
+    const disposition = response.headers.get('content-disposition') ?? '';
+    const match = /filename="([^"]+)"/.exec(disposition);
+    return {
+      blob: await response.blob(),
+      filename: match?.[1] ?? 'album-photos.zip',
+      photos: Number(response.headers.get('x-albumforge-photos') ?? '0'),
+      pages: Number(response.headers.get('x-albumforge-pages') ?? '0'),
     };
   },
 
