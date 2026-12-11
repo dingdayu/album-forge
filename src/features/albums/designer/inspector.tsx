@@ -245,6 +245,21 @@ export function Inspector({
                           units={t('designer.inspector.mm')}
                           onChange={(value) => patchTypography({ fontSizeMm: value })}
                         />
+                        <TextInput
+                          label={t('designer.text.color')}
+                          size="sm"
+                          value={typography.color}
+                          onChange={(value) => patchTypography({ color: value })}
+                        />
+                        <NumberInput
+                          label={t('designer.text.lineHeight')}
+                          size="sm"
+                          value={roundTenth(typography.lineHeight)}
+                          min={0.8}
+                          max={3}
+                          step={0.1}
+                          onChange={(value) => patchTypography({ lineHeight: value })}
+                        />
                       </Grid>
                       <HStack justify="between" vAlign="end" gap={2}>
                         <Selector
