@@ -5,47 +5,14 @@ import sharp from 'sharp';
 import type { AlbumDetail, AlbumPageDetail } from '@/lib/albums/types';
 import { editRecipeV1Schema, defaultEditRecipe, type EditRecipeV1 } from '@/lib/edit/recipe';
 import { renderEditedImage } from '@/lib/edit/render';
-import { wrapText } from '@/lib/text/wrap';
+import { parseRichText, wrapRichText } from '@/lib/text/rich-text';
+import { effectiveFontSizeMm, readTextTypography, sortTextsByZ } from '@/lib/text/typography';
 import { AppError } from '@/lib/errors';
 import type { ExportColorSpace } from './job-types';
 import type { ExportPageRender } from './types';
 
 const MM_PER_INCH = 25.4;
 const MAX_PAGE_PIXELS = 120_000_000;
-
-interface TextTypography {
-  fontSizeMm: number;
-  color: string;
-  fontFamily: string;
-  lineHeight: number;
-}
-
-const DEFAULT_TEXT_TYPOGRAPHY: TextTypography = {
-  fontSizeMm: 3.2,
-  color: '#5b4a3a',
-  fontFamily: 'Helvetica, Arial, sans-serif',
-  lineHeight: 1.2,
-};
-
-function readTextTypography(value: unknown): TextTypography {
-  if (typeof value !== 'object' || value === null) return DEFAULT_TEXT_TYPOGRAPHY;
-  const record = value as Record<string, unknown>;
-  return {
-    fontSizeMm:
-      typeof record.fontSizeMm === 'number' && record.fontSizeMm > 0
-        ? record.fontSizeMm
-        : DEFAULT_TEXT_TYPOGRAPHY.fontSizeMm,
-    color: typeof record.color === 'string' ? record.color : DEFAULT_TEXT_TYPOGRAPHY.color,
-    fontFamily:
-      typeof record.fontFamily === 'string'
-        ? record.fontFamily
-        : DEFAULT_TEXT_TYPOGRAPHY.fontFamily,
-    lineHeight:
-      typeof record.lineHeight === 'number' && record.lineHeight > 0
-        ? record.lineHeight
-        : DEFAULT_TEXT_TYPOGRAPHY.lineHeight,
-  };
-}
 
 function escapeXml(value: string): string {
   return value
@@ -87,36 +54,51 @@ export function buildTextOverlaySvg(
   const height = options.heightPx ?? Math.round((page.pageHeightMm + bleedMm * 2) * pxPerMm);
   const elements: string[] = [];
 
-  for (const text of page.texts ?? []) {
+  for (const text of sortTextsByZ(page.texts ?? [])) {
     const typography = readTextTypography(text.typography);
+    const widthMm = (text.width ?? 1) * page.pageWidthMm;
+    const storedHeightMm = text.height != null ? text.height * page.pageHeightMm : null;
+    const fontSizeMm = effectiveFontSizeMm(
+      typography,
+      text.content,
+      widthMm,
+      storedHeightMm ?? page.pageHeightMm * 0.1,
+    );
     const boxX = (bleedMm + (text.positionX ?? 0) * page.pageWidthMm) * pxPerMm;
     const boxY = (bleedMm + (text.positionY ?? 0) * page.pageHeightMm) * pxPerMm;
-    const boxWidth = (text.width ?? 1) * page.pageWidthMm * pxPerMm;
+    const boxWidth = widthMm * pxPerMm;
     const alignment = text.alignment ?? 'left';
-    const anchor = alignment === 'left' ? 'start' : alignment === 'right' ? 'end' : 'middle';
-    const x =
-      alignment === 'left' ? boxX : alignment === 'right' ? boxX + boxWidth : boxX + boxWidth / 2;
-    const fontSize = typography.fontSizeMm * pxPerMm;
+    const fontSize = fontSizeMm * pxPerMm;
     const lineHeight = fontSize * typography.lineHeight;
-    const lines = wrapText(text.content, {
-      widthMm: (text.width ?? 1) * page.pageWidthMm,
-      fontSizeMm: typography.fontSizeMm,
+    const lines = wrapRichText(parseRichText(text.content), {
+      widthMm,
+      fontSizeMm,
     });
     const tspans = lines
-      .map(
-        (line, index) =>
-          `<tspan x="${pixel(x)}" dy="${pixel(index === 0 ? 0 : lineHeight)}">${escapeXml(
-            line.length > 0 ? line : ' ',
-          )}</tspan>`,
-      )
+      .flatMap((line, lineIndex) => {
+        const lineX =
+          alignment === 'left'
+            ? boxX
+            : alignment === 'right'
+              ? boxX + boxWidth - line.widthMm * pxPerMm
+              : boxX + (boxWidth - line.widthMm * pxPerMm) / 2;
+        return line.segments.map(
+          (segment, segmentIndex) =>
+            `<tspan${segmentIndex === 0 ? ` x="${pixel(lineX)}"` : ''} y="${pixel(
+              boxY + lineIndex * lineHeight,
+            )}"${segment.bold || typography.bold ? ' font-weight="bold"' : ''}${
+              segment.italic || typography.italic ? ' font-style="italic"' : ''
+            }>${escapeXml(segment.text)}</tspan>`,
+        );
+      })
       .join('');
 
     elements.push(
-      `<text x="${pixel(x)}" y="${pixel(boxY)}" font-family="${escapeXml(
+      `<text x="${pixel(boxX)}" y="${pixel(boxY)}" font-family="${escapeXml(
         typography.fontFamily,
       )}" font-size="${pixel(fontSize)}" fill="${escapeXml(
         typography.color,
-      )}" text-anchor="${anchor}" dominant-baseline="hanging" xml:space="preserve">${tspans}</text>`,
+      )}" dominant-baseline="hanging" xml:space="preserve">${tspans}</text>`,
     );
   }
 

@@ -19,7 +19,7 @@ export interface WrapTextOptions {
 
 const MAX_LINES = 500;
 
-function isCjk(codePoint: number): boolean {
+export function isCjkCodePoint(codePoint: number): boolean {
   return (
     (codePoint >= 0x2e80 && codePoint <= 0x9fff) ||
     (codePoint >= 0xac00 && codePoint <= 0xd7af) ||
@@ -42,7 +42,7 @@ export function charWidthEm(char: string): number {
   if (/[A-Z0-9]/.test(char)) return 0.62;
   if (/[a-z]/.test(char)) return 0.52;
   const codePoint = char.codePointAt(0) ?? 0;
-  if (isCjk(codePoint)) return 1;
+  if (isCjkCodePoint(codePoint)) return 1;
   if (codePoint >= 0x1f300) return 1;
   return 0.55;
 }
@@ -61,7 +61,7 @@ function tokenize(paragraph: string): string[] {
   let word = '';
   for (const char of paragraph) {
     const codePoint = char.codePointAt(0) ?? 0;
-    if (isSpace(char) || isCjk(codePoint)) {
+    if (isSpace(char) || isCjkCodePoint(codePoint)) {
       if (word) {
         tokens.push(word);
         word = '';

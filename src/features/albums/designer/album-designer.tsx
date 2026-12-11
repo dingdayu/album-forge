@@ -31,8 +31,10 @@ import { designerCanvasTheme } from './canvas-theme';
 import { alignRect, distributePositions } from './alignment';
 import { AlignmentToolbar } from './alignment-toolbar';
 import { clampFrameToPage, frameRect, type NormalizedRect } from './geometry';
+import { reorderArray, zOrderTargetIndex, type ZOrderMode } from './z-order';
 import { readFrameRecipe } from './recipe-utils';
 import { DEFAULT_TEXT_TYPOGRAPHY, Inspector } from './inspector';
+import { readTextTypography, sortTextsByZ } from '@/lib/text/typography';
 import { PageCanvas } from './page-canvas';
 import { PageThumbnail } from './page-thumbnail';
 import { ExportDialog } from './export-dialog';
@@ -207,9 +209,10 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
   }
 
   function distributeFrames(axis: 'x' | 'y'): void {
-    if (!draft || draft.frames.length < 3) return;
-    if (draft.frames.some((frame) => frame.locked)) return;
-    const positions = distributePositions(draft.frames, axis);
+    if (!draft) return;
+    const targets = draft.frames.filter((frame) => !frame.locked);
+    if (targets.length < 3) return;
+    const positions = distributePositions(targets, axis);
     if (positions.size === 0) return;
     commitFrames(
       draft.frames.map((frame) => {
@@ -245,9 +248,40 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
 
   function commitTextPosition(
     textId: string,
-    patch: { positionX?: number; positionY?: number; width?: number },
+    patch: { positionX?: number; positionY?: number; width?: number; height?: number },
   ): void {
     patchText(textId, patch);
+  }
+
+  function reorderFrame(frameId: string, mode: ZOrderMode): void {
+    if (!draft) return;
+    const ordered = draft.frames.toSorted(
+      (left, right) => (left.zIndex ?? 0) - (right.zIndex ?? 0) || left.position - right.position,
+    );
+    const index = ordered.findIndex((frame) => frame.id === frameId);
+    if (index === -1) return;
+    const target = zOrderTargetIndex(index, mode, ordered.length);
+    if (target === index) return;
+    const next = reorderArray(ordered, index, target).map((frame, order) => ({
+      ...frame,
+      zIndex: order,
+    }));
+    commitFrames(next);
+  }
+
+  function reorderText(textId: string, mode: ZOrderMode): void {
+    if (!draft) return;
+    const ordered = sortTextsByZ(draft.texts);
+    const index = ordered.findIndex((text) => text.id === textId);
+    if (index === -1) return;
+    const target = zOrderTargetIndex(index, mode, ordered.length);
+    if (target === index) return;
+    commitTexts(
+      reorderArray(ordered, index, target).map((text, order) => ({
+        ...text,
+        typography: { ...readTextTypography(text.typography), zIndex: order },
+      })),
+    );
   }
 
   function removeText(textId: string): void {
@@ -650,6 +684,8 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
                 onAddText={addText}
                 onPatchText={patchText}
                 onRemoveText={removeText}
+                onReorderFrame={reorderFrame}
+                onReorderText={reorderText}
               />
             ) : (
               <Text type="supporting" color="secondary">

@@ -4,10 +4,11 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import fontkit from '@pdf-lib/fontkit';
-import { PDFDocument, PDFName, PDFString, rgb, type PDFFont } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFString, degrees, rgb, type PDFFont } from 'pdf-lib';
 
 import type { AlbumDetail, AlbumPageDetail } from '@/lib/albums/types';
-import { wrapText } from '@/lib/text/wrap';
+import { parseRichText, wrapRichText } from '@/lib/text/rich-text';
+import { effectiveFontSizeMm, readTextTypography, sortTextsByZ } from '@/lib/text/typography';
 
 import { iccProfile } from './color';
 import type { ExportColorSpace } from './job-types';
@@ -20,43 +21,11 @@ export interface PdfPageInput {
   render: ExportPageRender;
 }
 
-interface TextTypography {
-  fontSizeMm: number;
-  color: string;
-  fontFamily: string;
-  lineHeight: number;
-}
-
-const DEFAULT_TYPOGRAPHY: TextTypography = {
-  fontSizeMm: 3.2,
-  color: '#5b4a3a',
-  fontFamily: 'Helvetica',
-  lineHeight: 1.2,
-};
-
 const FONT_FILES: ReadonlyArray<[string, string]> = [
   ['Ma Shan Zheng', 'MaShanZheng-Regular.ttf'],
   ['Smiley Sans', 'SmileySans-Oblique.ttf'],
   ['LXGW WenKai', 'LXGWWenKai-Regular.ttf'],
 ];
-
-function readTypography(value: unknown): TextTypography {
-  if (typeof value !== 'object' || value === null) return DEFAULT_TYPOGRAPHY;
-  const record = value as Record<string, unknown>;
-  return {
-    fontSizeMm:
-      typeof record.fontSizeMm === 'number' && record.fontSizeMm > 0
-        ? record.fontSizeMm
-        : DEFAULT_TYPOGRAPHY.fontSizeMm,
-    color: typeof record.color === 'string' ? record.color : DEFAULT_TYPOGRAPHY.color,
-    fontFamily:
-      typeof record.fontFamily === 'string' ? record.fontFamily : DEFAULT_TYPOGRAPHY.fontFamily,
-    lineHeight:
-      typeof record.lineHeight === 'number' && record.lineHeight > 0
-        ? record.lineHeight
-        : DEFAULT_TYPOGRAPHY.lineHeight,
-  };
-}
 
 function fontFileFor(family: string): string | null {
   for (const [name, file] of FONT_FILES) {
@@ -113,39 +82,67 @@ async function fontFor(context: DrawTextContext, family: string): Promise<PDFFon
 async function drawPageTexts(page: AlbumPageDetail, context: DrawTextContext): Promise<void> {
   const pdfPage = context.pdf.getPages()[context.pdf.getPageCount() - 1]!;
   const ptPerMm = POINTS_PER_MM;
-  for (const text of page.texts ?? []) {
+  for (const text of sortTextsByZ(page.texts ?? [])) {
     if (!text.content.trim()) continue;
-    const typography = readTypography(text.typography);
-    const fontSize = typography.fontSizeMm * ptPerMm;
+    const typography = readTextTypography(text.typography);
+    const widthMm = (text.width ?? 1) * context.pageWidthMm;
+    const storedHeightMm = text.height != null ? text.height * context.pageHeightMm : null;
+    const fontSizeMm = effectiveFontSizeMm(
+      typography,
+      text.content,
+      widthMm,
+      storedHeightMm ?? context.pageHeightMm * 0.1,
+    );
+    const fontSize = fontSizeMm * ptPerMm;
     const lineHeight = fontSize * typography.lineHeight;
     const boxLeft = (context.bleedMm + (text.positionX ?? 0) * context.pageWidthMm) * ptPerMm;
     const boxTop =
       context.bleedMm * ptPerMm +
       (context.pageHeightMm - (context.bleedMm + (text.positionY ?? 0) * context.pageHeightMm)) *
         ptPerMm;
-    const boxWidth = (text.width ?? 1) * context.pageWidthMm * ptPerMm;
+    const boxWidth = widthMm * ptPerMm;
     const font = await fontFor(context, typography.fontFamily);
     const color = hexColor(typography.color);
-    const lines = wrapText(text.content, {
-      widthMm: (text.width ?? 1) * context.pageWidthMm,
-      fontSizeMm: typography.fontSizeMm,
-    });
+    const lines = wrapRichText(parseRichText(text.content), { widthMm, fontSizeMm });
     for (const [index, line] of lines.entries()) {
-      if (!line) continue;
-      const width = font.widthOfTextAtSize(line, fontSize);
-      const x =
+      if (line.segments.length === 0) continue;
+      const lineWidth = line.segments.reduce(
+        (total, segment) => total + font.widthOfTextAtSize(segment.text, fontSize),
+        0,
+      );
+      let cursor =
         text.alignment === 'right'
-          ? boxLeft + boxWidth - width
+          ? boxLeft + boxWidth - lineWidth
           : text.alignment === 'center'
-            ? boxLeft + boxWidth / 2 - width / 2
+            ? boxLeft + boxWidth / 2 - lineWidth / 2
             : boxLeft;
-      pdfPage.drawText(line, {
-        x,
-        y: boxTop - fontSize * 0.82 - index * lineHeight,
-        size: fontSize,
-        font,
-        color,
-      });
+      const y = boxTop - fontSize * 0.82 - index * lineHeight;
+      for (const segment of line.segments) {
+        if (segment.text.length > 0) {
+          const bold = segment.bold || typography.bold;
+          const italic = segment.italic || typography.italic;
+          const skew = italic ? degrees(12) : undefined;
+          pdfPage.drawText(segment.text, {
+            x: cursor,
+            y,
+            size: fontSize,
+            font,
+            color,
+            xSkew: skew,
+          });
+          if (bold) {
+            pdfPage.drawText(segment.text, {
+              x: cursor + Math.max(0.05, fontSize * 0.01),
+              y,
+              size: fontSize,
+              font,
+              color,
+              xSkew: skew,
+            });
+          }
+          cursor += font.widthOfTextAtSize(segment.text, fontSize);
+        }
+      }
     }
   }
 }

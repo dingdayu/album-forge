@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { AlbumDetail, AlbumPageDetail } from '@/lib/albums/types';
 import { buildTextOverlaySvg, renderAlbumPage } from '@/lib/export/page-render';
+import { measureRichWidthMm, parseRichText } from '@/lib/text/rich-text';
 
 const DPI = 72;
 const MM_PER_INCH = 25.4;
@@ -90,6 +91,12 @@ function numberAttribute(svg: string, attribute: string): number {
   return Number(match![1]);
 }
 
+function firstTspanX(svg: string): number {
+  const match = /<tspan x="([\d.]+)"/.exec(svg);
+  expect(match, 'missing tspan x').not.toBeNull();
+  return Number(match![1]);
+}
+
 describe('text overlay SVG', () => {
   it('covers the full media box and positions text with bleed', () => {
     const page = makePage([
@@ -100,9 +107,13 @@ describe('text overlay SVG', () => {
     expect(numberAttribute(svg, 'width')).toBe(Math.round((PAGE_MM + BLEED_MM * 2) * pxPerMm));
     expect(numberAttribute(svg, 'height')).toBe(Math.round((PAGE_MM + BLEED_MM * 2) * pxPerMm));
 
-    const x = numberAttribute(svg, 'x');
+    const lineWidthPx = measureRichWidthMm(parseRichText('Caption'), 3.2) * pxPerMm;
+    const x = firstTspanX(svg);
     const y = numberAttribute(svg, 'y');
-    expect(x).toBeCloseTo((BLEED_MM + 0.25 * PAGE_MM + (0.5 * PAGE_MM) / 2) * pxPerMm, 2);
+    expect(x).toBeCloseTo(
+      (BLEED_MM + 0.25 * PAGE_MM) * pxPerMm + (0.5 * PAGE_MM * pxPerMm - lineWidthPx) / 2,
+      2,
+    );
     expect(y).toBeCloseTo((BLEED_MM + 0.5 * PAGE_MM) * pxPerMm, 2);
     expect(numberAttribute(svg, 'font-size')).toBeCloseTo(3.2 * pxPerMm, 2);
   });
@@ -110,19 +121,49 @@ describe('text overlay SVG', () => {
   it('supports left, center and right alignment', () => {
     const boxX = (BLEED_MM + 0.1 * PAGE_MM) * pxPerMm;
     const boxWidth = 0.8 * PAGE_MM * pxPerMm;
+    const lineWidth = measureRichWidthMm(parseRichText('Caption'), 3.2) * pxPerMm;
     const expected = {
       left: boxX,
-      center: boxX + boxWidth / 2,
-      right: boxX + boxWidth,
+      center: boxX + (boxWidth - lineWidth) / 2,
+      right: boxX + boxWidth - lineWidth,
     } as const;
 
     for (const alignment of ['left', 'center', 'right'] as const) {
       const svg = buildTextOverlaySvg(makePage([caption({ alignment })]), album, DPI);
-      expect(svg).toContain(
-        `text-anchor="${alignment === 'left' ? 'start' : alignment === 'right' ? 'end' : 'middle'}"`,
-      );
-      expect(numberAttribute(svg, 'x')).toBeCloseTo(expected[alignment], 2);
+      expect(firstTspanX(svg)).toBeCloseTo(expected[alignment], 2);
     }
+  });
+
+  it('renders inline bold and italic markup', () => {
+    const svg = buildTextOverlaySvg(
+      makePage([caption({ content: '**bold** and *soft*' })]),
+      album,
+      DPI,
+    );
+    expect(svg).toContain('font-weight="bold"');
+    expect(svg).toContain('font-style="italic"');
+  });
+
+  it('auto-fits the font size to the text box', () => {
+    const svg = buildTextOverlaySvg(
+      makePage([
+        caption({
+          content: 'A fairly long caption that must shrink to fit',
+          width: 0.2,
+          height: 0.05,
+          typography: {
+            fontSizeMm: 20,
+            color: '#5b4a3a',
+            fontFamily: 'Helvetica, Arial, sans-serif',
+            lineHeight: 1.2,
+            autoFit: true,
+          },
+        }),
+      ]),
+      album,
+      DPI,
+    );
+    expect(numberAttribute(svg, 'font-size')).toBeLessThan(20 * pxPerMm);
   });
 
   it('escapes XML content and renders one tspan per line', () => {
@@ -135,10 +176,9 @@ describe('text overlay SVG', () => {
     expect(svg).toContain('&lt;Tom &amp; &quot;Jerry&quot;&gt;');
     expect(svg).not.toContain('<Tom');
     expect(svg.match(/<tspan /g)).toHaveLength(2);
-    const dys = [...svg.matchAll(/dy="([\d.]+)"/g)].map((match) => Number(match[1]));
-    expect(dys).toHaveLength(2);
-    expect(dys[0]).toBe(0);
-    expect(dys[1]).toBeCloseTo(3.2 * 1.2 * pxPerMm, 2);
+    const ys = [...svg.matchAll(/<tspan[^>]* y="([\d.]+)"/g)].map((match) => Number(match[1]));
+    expect(ys).toHaveLength(2);
+    expect((ys[1] ?? 0) - (ys[0] ?? 0)).toBeCloseTo(3.2 * 1.2 * pxPerMm, 2);
   });
 });
 

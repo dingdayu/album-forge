@@ -23,9 +23,16 @@ import type {
   TextDetail,
 } from '@/lib/albums/types';
 import type { AssetSummary } from '@/lib/assets/types';
-import { wrapText } from '@/lib/text/wrap';
+import { parseRichText, wrapRichText } from '@/lib/text/rich-text';
+import {
+  TEXT_FONT_STACKS,
+  effectiveFontSizeMm,
+  readTextTypography,
+  type TextTypography,
+} from '@/lib/text/typography';
 
 import { clampFrameToPage, framePhotoSizeMm, roundMm, type NormalizedRect } from './geometry';
+import type { ZOrderMode } from './z-order';
 
 export interface InspectorProps {
   album: AlbumDetail;
@@ -40,58 +47,17 @@ export interface InspectorProps {
   onAddText: () => void;
   onPatchText: (textId: string, patch: Partial<TextDetail>) => void;
   onRemoveText: (textId: string) => void;
+  onReorderFrame: (frameId: string, mode: ZOrderMode) => void;
+  onReorderText: (textId: string, mode: ZOrderMode) => void;
 }
 
-export interface TextTypography {
-  fontSizeMm: number;
-  color: string;
-  fontFamily: string;
-  lineHeight: number;
-}
-
-/** CSS font stacks shared with the canvas and print renderer. */
-export const TEXT_FONT_STACKS = {
-  maShanZheng: 'Ma Shan Zheng, LXGW WenKai, Kaiti SC, serif',
-  smileySans: 'Smiley Sans, Smiley Sans Oblique, Helvetica Neue, sans-serif',
-  lxgw: 'LXGW WenKai, Kaiti SC, serif',
-  sans: 'Helvetica, Arial, sans-serif',
-  serif: 'Songti SC, SimSun, serif',
-} as const;
-
-const FALLBACK_TEXT_TYPOGRAPHY: TextTypography = {
-  fontSizeMm: 3.2,
-  color: '#5b4a3a',
-  fontFamily: TEXT_FONT_STACKS.sans,
-  lineHeight: 1.2,
-};
-
-/** Typography used for newly added text elements. */
-export const DEFAULT_TEXT_TYPOGRAPHY: TextTypography = {
-  fontSizeMm: 5,
-  color: '#3f2f22',
-  fontFamily: TEXT_FONT_STACKS.maShanZheng,
-  lineHeight: 1.2,
-};
-
-export function readTextTypography(value: unknown): TextTypography {
-  if (typeof value !== 'object' || value === null) return FALLBACK_TEXT_TYPOGRAPHY;
-  const record = value as Record<string, unknown>;
-  return {
-    fontSizeMm:
-      typeof record.fontSizeMm === 'number' && record.fontSizeMm > 0
-        ? record.fontSizeMm
-        : FALLBACK_TEXT_TYPOGRAPHY.fontSizeMm,
-    color: typeof record.color === 'string' ? record.color : FALLBACK_TEXT_TYPOGRAPHY.color,
-    fontFamily:
-      typeof record.fontFamily === 'string'
-        ? record.fontFamily
-        : FALLBACK_TEXT_TYPOGRAPHY.fontFamily,
-    lineHeight:
-      typeof record.lineHeight === 'number' && record.lineHeight > 0
-        ? record.lineHeight
-        : FALLBACK_TEXT_TYPOGRAPHY.lineHeight,
-  };
-}
+export {
+  DEFAULT_TEXT_TYPOGRAPHY,
+  FALLBACK_TEXT_TYPOGRAPHY,
+  TEXT_FONT_STACKS,
+  readTextTypography,
+} from '@/lib/text/typography';
+export type { TextTypography } from '@/lib/text/typography';
 
 const ALIGNMENTS: TextAlignment[] = ['left', 'center', 'right'];
 
@@ -116,6 +82,8 @@ export function Inspector({
   onAddText,
   onPatchText,
   onRemoveText,
+  onReorderFrame,
+  onReorderText,
 }: InspectorProps) {
   const { t } = useI18n();
   const pageWidth = page.pageWidthMm;
@@ -219,13 +187,24 @@ export function Inspector({
 
                 const boxWidth = text.width ?? 1;
                 const widthMm = boxWidth * pageWidth;
-                const wrappedLines = wrapText(text.content, {
+                const storedHeightMm = text.height != null ? text.height * pageHeight : null;
+                const effectiveSizeMm = effectiveFontSizeMm(
+                  typography,
+                  text.content,
                   widthMm,
-                  fontSizeMm: typography.fontSizeMm,
+                  storedHeightMm ?? pageHeight * 0.1,
+                );
+                const wrappedLines = wrapRichText(parseRichText(text.content), {
+                  widthMm,
+                  fontSizeMm: effectiveSizeMm,
                 });
-                const boxHeight =
-                  (wrappedLines.length * typography.fontSizeMm * typography.lineHeight) /
-                  pageHeight;
+                const contentHeightMm = Math.max(
+                  effectiveSizeMm,
+                  wrappedLines.length * effectiveSizeMm * typography.lineHeight,
+                );
+                const boxHeightMm = storedHeightMm ?? contentHeightMm;
+                const boxHeight = boxHeightMm / pageHeight;
+
                 const positionX = text.positionX ?? 0;
                 const positionY = text.positionY ?? 0;
                 const xCenter = (1 - boxWidth) / 2;
@@ -258,6 +237,9 @@ export function Inspector({
                         value={text.content}
                         onChange={(value) => onPatchText(text.id, { content: value })}
                       />
+                      <Text type="supporting" color="secondary">
+                        {t('designer.text.richHint')}
+                      </Text>
                       <Grid columns={{ minWidth: 110, max: 2 }} gap={2}>
                         <Selector
                           label={t('designer.text.font')}
@@ -271,12 +253,15 @@ export function Inspector({
                         <NumberInput
                           label={t('designer.text.size')}
                           size="sm"
-                          value={roundTenth(typography.fontSizeMm)}
+                          value={roundTenth(effectiveSizeMm)}
                           min={1}
                           max={50}
                           step={0.5}
                           units={t('designer.inspector.mm')}
-                          onChange={(value) => patchTypography({ fontSizeMm: value })}
+                          isDisabled={typography.autoFit}
+                          onChange={(value) =>
+                            patchTypography({ fontSizeMm: value, autoFit: false })
+                          }
                         />
                         <TextInput
                           label={t('designer.text.color')}
@@ -307,7 +292,43 @@ export function Inspector({
                             })
                           }
                         />
+                        <NumberInput
+                          label={t('designer.text.height')}
+                          size="sm"
+                          value={roundTenth(boxHeightMm)}
+                          min={10}
+                          max={roundMm(pageHeight)}
+                          step={1}
+                          units={t('designer.inspector.mm')}
+                          onChange={(value) =>
+                            onPatchText(text.id, {
+                              height: Math.min(1, Math.max(10 / pageHeight, value / pageHeight)),
+                            })
+                          }
+                        />
                       </Grid>
+                      <HStack gap={3} wrap="wrap">
+                        <CheckboxInput
+                          label={t('designer.text.bold')}
+                          value={typography.bold}
+                          onChange={(value) => patchTypography({ bold: value })}
+                        />
+                        <CheckboxInput
+                          label={t('designer.text.italic')}
+                          value={typography.italic}
+                          onChange={(value) => patchTypography({ italic: value })}
+                        />
+                        <CheckboxInput
+                          label={t('designer.text.autoFit')}
+                          value={typography.autoFit}
+                          onChange={(value) =>
+                            patchTypography({
+                              autoFit: value,
+                              ...(value ? {} : { fontSizeMm: effectiveSizeMm }),
+                            })
+                          }
+                        />
+                      </HStack>
                       <Grid columns={{ minWidth: 140, max: 2 }} gap={2}>
                         <Selector
                           label={t('designer.text.pageX')}
@@ -363,6 +384,35 @@ export function Inspector({
                           tooltip={t('designer.text.delete')}
                           icon={<StudioIcon name="trash" />}
                           onClick={() => onRemoveText(text.id)}
+                        />
+                      </HStack>
+                      <HStack gap={1} vAlign="center" wrap="wrap">
+                        <Text type="label" color="accent">
+                          {t('designer.zorder.title')}
+                        </Text>
+                        <Button
+                          label={t('designer.zorder.front')}
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onReorderText(text.id, 'front')}
+                        />
+                        <Button
+                          label={t('designer.zorder.forward')}
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onReorderText(text.id, 'forward')}
+                        />
+                        <Button
+                          label={t('designer.zorder.backward')}
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onReorderText(text.id, 'backward')}
+                        />
+                        <Button
+                          label={t('designer.zorder.back')}
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onReorderText(text.id, 'back')}
                         />
                       </HStack>
                     </VStack>
@@ -469,6 +519,40 @@ export function Inspector({
         value={frame.locked ?? false}
         onChange={(checked) => onPatchFrame({ locked: checked })}
       />
+
+      <HStack gap={1} vAlign="center" wrap="wrap">
+        <Text type="label" color="accent">
+          {t('designer.zorder.title')}
+        </Text>
+        <Button
+          label={t('designer.zorder.front')}
+          variant="ghost"
+          size="sm"
+          isDisabled={frame.locked}
+          onClick={() => onReorderFrame(frame.id, 'front')}
+        />
+        <Button
+          label={t('designer.zorder.forward')}
+          variant="ghost"
+          size="sm"
+          isDisabled={frame.locked}
+          onClick={() => onReorderFrame(frame.id, 'forward')}
+        />
+        <Button
+          label={t('designer.zorder.backward')}
+          variant="ghost"
+          size="sm"
+          isDisabled={frame.locked}
+          onClick={() => onReorderFrame(frame.id, 'backward')}
+        />
+        <Button
+          label={t('designer.zorder.back')}
+          variant="ghost"
+          size="sm"
+          isDisabled={frame.locked}
+          onClick={() => onReorderFrame(frame.id, 'back')}
+        />
+      </HStack>
 
       <Card variant="muted" padding={3}>
         <VStack gap={2}>
