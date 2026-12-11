@@ -40,7 +40,7 @@ path.
 - [x] Health endpoints: live, ready (DB + storage, 200/503), version, system
       info, filesystem roots and entries.
 - [x] Structured pino logging with redaction.
-- [x] 329 Vitest tests across API, config, filesystem, storage, image pipeline,
+- [x] 337 Vitest tests across API, config, filesystem, storage, image pipeline,
       AI, print, edit recipe/ΔE, albums/templates, capabilities and designer
       geometry
       sandbox, local/S3 storage and print units (61 at Phase 1 sign-off, plus
@@ -58,7 +58,7 @@ path.
 | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `npm run build` succeeds                                                        | Met                                                                                             |
 | `npm run lint` and `npm run typecheck` succeed                                  | Met                                                                                             |
-| `npm run test` passes all tests                                                 | Met (329/329; 65 at Phase 1 sign-off, 61 at initial foundation)                                 |
+| `npm run test` passes all tests                                                 | Met (337/337; 65 at Phase 1 sign-off, 61 at initial foundation)                                 |
 | Migration applies to a real PostgreSQL 17 instance                              | Verified during Phase 1 validation (recorded 2026-12-01)                                        |
 | `/api/v1/health/live` returns 200 without dependencies                          | Met                                                                                             |
 | `/api/v1/health/ready` returns 200 when DB + storage are healthy, 503 otherwise | Met by implementation/tests; depends on running services                                        |
@@ -142,14 +142,16 @@ contracts are fixed in [phase-3-plan.md](./phase-3-plan.md).
   and archive remain.
 - [~] Page create/read/delete/reorder-by-renumber and template application
   implemented; page duplication remains.
-- [x] Nine code-defined built-in layouts: A4 and 12-inch grids, the
-      33 × 33.9 cm nine-grid, feature, mixed, free-form and blank pages, with
-      normalized frame geometry.
-- [~] Canvas editor: drag, resize, lock, selection and millimetre inspector
-  implemented; align, distribute, snap and z-order UI remain.
+- [x] Ten code-defined built-in layouts: A4 and 12-inch grids, two
+      33 × 33.9 cm nine-grids (even and exact 4-inch), feature, mixed, free-form
+      and blank pages, with normalized frame geometry.
+- [~] Canvas editor: drag, resize, lock, selection, move snapping and
+  millimetre inspector implemented; resize snapping, distribution, a frame
+  alignment toolbar and z-order UI remain.
 - [x] Frame creation from normalized geometry with explicit `photo_*_mm`.
 - [x] Text elements have a designer editor (content, font, size, colour, line
-      height, alignment, delete); canvas selection/drag remains.
+      height, alignment, delete) and canvas drag with edge/centre snapping and
+      page alignment; resize/wrapping remain.
 - [~] Debounced autosave, revision checks and a conflict notice implemented;
   merge UI remains.
 - [~] Undo/redo covers frame geometry and asset/lock changes (50 entries);
@@ -294,7 +296,8 @@ editor and is reproducible.
 - [x] PDF pages set MediaBox, BleedBox and TrimBox.
 - [x] Effective-DPI validation and blocking/warning policy.
 - [x] Export job lifecycle in `export_jobs`: queued → running → succeeded/
-      failed/cancelled, progress, error, page range.
+      failed/cancelled, progress, error, page range; PDF and per-photo ZIP
+      formats share the queue.
 - [x] Worker execution, cancellation, retry and output storage.
 - [x] Download endpoint for retained artefacts (authentication remains).
 - [x] Multi-worker claim with `FOR UPDATE SKIP LOCKED` and a per-process worker loop.

@@ -491,6 +491,10 @@ rendering the album page:
 page and the individual print are therefore two renderings of the same frame;
 the print is not a crop of the page raster.
 
+The `album-33-nine-grid-4cun` template uses exactly these 76.2 × 101.6 mm
+openings, so the designer shows the print crop directly. Both the synchronous
+endpoint and the background `images` export job produce the same JPEGs and ZIP.
+
 ## 8. Validation checklist for a template
 
 A template is printable only when all of these pass:

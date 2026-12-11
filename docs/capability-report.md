@@ -68,7 +68,7 @@ Status: **Implemented** (runs today) · **Foundation** (data/primitive only) ·
 | ----------------------------------------- | ----------- | -------------------------------------------------------- |
 | Project CRUD + list                       | Implemented | `/api/v1/albums`, `src/lib/albums/**`                    |
 | Page create/delete/reorder by renumbering | Implemented | `/api/v1/albums/{id}/pages`                              |
-| Template application                      | Implemented | 9 built-in templates, `src/lib/albums/templates.ts`      |
+| Template application                      | Implemented | 10 built-in templates, `src/lib/albums/templates.ts`     |
 | Template gallery page                     | Implemented | `/templates`, `src/features/albums/template-gallery.tsx` |
 | Atomic frame/text replacement             | Implemented | transactional page PATCH                                 |
 | Optimistic concurrency                    | Implemented | `revision` compare-and-set, `409 revision_conflict`      |
@@ -76,7 +76,7 @@ Status: **Implemented** (runs today) · **Foundation** (data/primitive only) ·
 | Frame drag/resize + inspector             | Implemented | SVG canvas, millimetre inputs                            |
 | Undo/redo + debounced autosave            | Implemented | local history + revision-aware save                      |
 | Bleed/safe guides                         | Implemented | canvas overlays                                          |
-| Text placement/typography UI              | Implemented | designer text editor, bundled OFL font families          |
+| Text placement/typography UI              | Implemented | text editor, drag, snapping, page alignment              |
 | Snapping/alignment/distribution           | Not started | —                                                        |
 | Frame overlap validation                  | Not started | DB permits overlap                                       |
 | Custom template editor                    | Not started | built-ins only                                           |
@@ -121,7 +121,7 @@ resampling, not a compliance claim.
 | Crop marks / bleed / boxes | Implemented | edge extend, PDF Media/Bleed/TrimBox  |
 | Export jobs                | Implemented | progress, cancel, retry, retention    |
 | Text/font rendering        | Implemented | canvas, raster JPEG, vector PDF text  |
-| Individual 4-inch/4R JPG   | Implemented | `/albums/{id}/photos/export` ZIP      |
+| Individual 4-inch/4R JPG   | Implemented | sync ZIP or background `images` job   |
 | sRGB ICC / output intent   | Implemented | page JPEG + PDF OutputIntent          |
 | CMYK profiles / PDF/X      | Partial     | generic CMYK + XMP; preflight pending |
 

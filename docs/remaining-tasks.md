@@ -20,11 +20,14 @@ what still needs a product or print decision.
 - Designer text editing UI: add/edit content, font family (Ma Shan Zheng,
   Smiley Sans, LXGW WenKai, sans/serif), size, colour, line height, alignment and
   delete; autosave and undo/redo use the existing page draft.
+- Canvas text dragging with edge/centre snapping to the page, safe margin,
+  frames and other texts, plus inspector alignment to the page (left/centre/
+  right, top/middle/bottom). Frame moves use the same snap targets.
 
 ### Still missing
 
-- No canvas-side text selection, drag, resize or z-order controls; new text uses a
-  fixed default rect.
+- No text resize handles, z-order controls or drag-outside-page behaviour; new
+  text still uses a fixed default rect.
 - No text box auto-fit, wrapping controls, bold/italic or rich text.
 - PDF text is now drawn as **vector text with embedded fonts**; page JPEG
   downloads still contain the raster proof overlay.
@@ -32,7 +35,7 @@ what still needs a product or print decision.
   captions/titles use the bundled fonts.
 - Browser first load of Ma Shan Zheng is ~5.6 MB; no subsetting/woff2 yet.
 
-Priority: **P1** (canvas-side text selection and dragging are the next steps).
+Priority: **P1** (text resize and wrapping controls are the next steps).
 
 ## 2. ICC, CMYK and PDF/X
 
@@ -64,15 +67,16 @@ acceptance. Do not claim certified PDF/X until preflight passes.
 
 ### Implemented in this change
 
-- `export_jobs` rows are created for background PDF exports and survive process
-  restarts as durable state.
+- `export_jobs` rows are created for background PDF and per-photo ZIP exports
+  and survive process restarts as durable state.
 - In-process worker updates queued/running/succeeded/failed/cancelled and
   progress while rendering; cancellation aborts between pages.
 - Failed/cancelled jobs can be retried; artifacts are stored under
   `exports/{jobId}/…` and downloaded through `/api/v1/exports/{id}/download`.
 - Retention cleanup uses `EXPORT_RETENTION_DAYS` (default 7).
 - Export dialog exposes background export, progress, cancel/retry/download and
-  recent jobs, plus crop-mark/bleed toggles.
+  recent jobs, plus crop-mark/bleed toggles. Photo jobs use `format: 'images'`
+  and download as `application/zip`.
 
 ### Still missing
 
@@ -159,6 +163,8 @@ Priority: **P2** (basic marks/bleed done; printer-specific marks later).
 
 - Built-in `album-33-nine-grid` template: 330 × 339 mm page, 3 × 3 openings,
   millimetre frames and 2 mm padding.
+- Built-in `album-33-nine-grid-4cun` variant: nine exact 76.2 × 101.6 mm
+  openings so the page and the individual print show the same crop.
 - `albums.create` accepts `spineMm`; the 33 × 33.9 cm preset records the 5.5 cm
   spine/thickness in `album_projects.settings` (metadata only, not a layout
   surface).
@@ -166,22 +172,23 @@ Priority: **P2** (basic marks/bleed done; printer-specific marks later).
   and returns a ZIP: 4-inch (76.2 × 101.6 mm) or 4R (101.6 × 152.4 mm), at
   72–600 DPI (default 300), orientation `auto`/`portrait`/`landscape`,
   cover-cropped into the paper, with the frame recipe applied from the original.
-- The export dialog exposes size, orientation and the ZIP action; `/templates`
-  is now a real gallery with wireframe previews and “create an album with this
-  template”.
+- The export dialog exposes size, orientation, synchronous ZIP and a background
+  photo job; `/templates` is now a real gallery with wireframe previews and
+  “create an album with this template”.
 
 ### Still missing
 
-- Photo export is synchronous and capped at 300 placements; very large albums
-  need a background job/streaming ZIP.
+- The synchronous path is capped at 300 placements. Larger albums can use the
+  background `images` job, but the ZIP is still assembled in memory and streams
+  are not implemented.
 - Output is sRGB JPEG only; no ICC soft-proof or per-photo PDF/X.
 - Custom template authoring and template-document import/export remain.
 
-Priority: **synchronous 4-inch export is done**; background packaging is P2.
+Priority: **4-inch sync and background export are done**; streaming ZIP is P2.
 
 ## Verification baseline
 
-- `npm test`: **329 tests / 32 files**, including export-job, crop-mark/bleed,
-  PDF-box, text-editing, individual-photo and ZIP coverage.
+- `npm test`: **337 tests / 33 files**, including export-job formats, crop-mark/
+  bleed, PDF boxes, text editing, snapping, individual-photo and ZIP coverage.
 - `format:check`, `lint`, `typecheck`, `build` pass on the current tree.
 - Docker image build not yet verified (no daemon in this environment).

@@ -181,6 +181,10 @@ curl -s -X POST http://localhost:3000/api/v1/albums/<album>/photos/export \
   -d '{"size":"4cun","orientation":"auto","dpi":300}' --output photos.zip
 ```
 
+The same payload can be queued with `POST /api/v1/albums/{id}/exports` and
+`"format": "images"`; the worker stores the ZIP and it downloads through
+`/api/v1/exports/{jobId}/download`.
+
 Each frame with a photograph becomes one JPEG, ordered by page and frame
 position (`p01-f01.jpg`, `p01-f02.jpg`, …). `size` is `4cun`
 (76.2 × 101.6 mm, the common Chinese 4-inch print) or `4r`
@@ -203,6 +207,9 @@ placement. Response headers include `X-AlbumForge-Photos`,
 | `GET`  | `/api/v1/exports/{jobId}/download` | Download the retained PDF         |
 
 Create accepts `{ "dpi": 300, "pageIds": [], "cropMarks": true, "bleedArtwork": true, "colorSpace": "srgb" }`.
+For individual photo jobs use `{ "format": "images", "size": "4cun", "orientation": "auto", "dpi": 300 }`;
+the artifact is a ZIP (`application/zip`) and the download endpoint reports the
+stored content type.
 `colorSpace` is `srgb` or `cmyk`; PDF text is vector with embedded fonts and the
 PDF includes PDF/X-shaped XMP and an ICC OutputIntent (preflight is not yet
 certified).

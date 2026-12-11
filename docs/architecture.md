@@ -79,7 +79,7 @@ Server Components by default; only `Providers`, `SidebarNav` and
 | Asset              | `src/lib/assets/`, `photo_assets`, `photo_metadata`            | **Live**: upload/import, SHA-256, EXIF, derivatives, list       | 2 (done)     |
 | Image Processing   | `src/lib/assets/image.ts`, `src/lib/edit/`                     | **Live**: thumbnails/previews, 2560 proxy, recipe render, proof | 2–3          |
 | Project            | `src/lib/albums/`, `album_projects`, `album_pages`             | **Live**: CRUD, revision, page layout transactions              | 3 (done)     |
-| Layout             | `photo_frames`, `text_elements`, `src/lib/albums/templates.ts` | **Live** frames + 9 built-ins; text editor                      | 3 (partial)  |
+| Layout             | `photo_frames`, `text_elements`, `src/lib/albums/templates.ts` | **Live** frames + 10 built-ins; text editor                     | 3 (partial)  |
 | AI                 | `src/lib/ai/`, `src/mastra/`, `ai_analyses`                    | **Live** opt-in analysis; mock VLM verified                     | 4 (partial)  |
 | Capabilities       | `src/lib/system/capabilities.ts`                               | **Live**: runtime, sharp, accelerator detection                 | 3 (done)     |
 | Export             | `export_jobs`, `src/lib/export/**`                             | Renderer, PDF, crop marks/bleed, background worker              | 5            |
