@@ -3,7 +3,13 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 
 import type { AlbumDetail, AlbumPageDetail } from '@/lib/albums/types';
-import { buildCropMarksSvg, renderAlbumPage } from '@/lib/export/page-render';
+import {
+  buildColorBarsSvg,
+  buildCropMarksSvg,
+  buildRegistrationMarksSvg,
+  buildSlugSvg,
+  renderAlbumPage,
+} from '@/lib/export/page-render';
 import { buildAlbumPdf } from '@/lib/export/pdf';
 import { srgbIccProfile } from '@/lib/export/color';
 
@@ -250,5 +256,28 @@ describe('CMYK and vector text output', () => {
     const pdfPage = pdf.getPages()[0]!;
     expect(pdfPage.node.Resources()?.lookup(PDFName.of('Font'))).toBeDefined();
     expect(pdf.catalog.get(PDFName.of('Metadata'))).toBeDefined();
+  });
+});
+
+describe('registration, colour bars and slug', () => {
+  it('renders corner targets, colour patches and a slug when bleed allows', () => {
+    const pxPerMm = 10;
+    const bleedPx = 40;
+    const registration = buildRegistrationMarksSvg(400, 500, bleedPx, pxPerMm);
+    expect(registration).toContain('<circle');
+    expect(registration.match(/<circle/g)).toHaveLength(4);
+
+    const bars = buildColorBarsSvg(400, 500, bleedPx, pxPerMm);
+    expect(bars.match(/<rect/g)).toHaveLength(8);
+
+    const slug = buildSlugSvg(400, 500, bleedPx, pxPerMm, 'Summer · 300 DPI');
+    expect(slug).toContain('Summer');
+    expect(slug).toContain('300 DPI');
+  });
+
+  it('skips marks when the bleed is too narrow', () => {
+    expect(buildRegistrationMarksSvg(400, 500, 5, 10)).toBe('');
+    expect(buildColorBarsSvg(400, 500, 5, 10)).toBe('');
+    expect(buildSlugSvg(400, 500, 5, 10, 'slug')).toBe('');
   });
 });

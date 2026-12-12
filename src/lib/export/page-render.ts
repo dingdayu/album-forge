@@ -173,9 +173,87 @@ export function buildCropMarksSvg(
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><g stroke="#000000" stroke-width="${stroke}" stroke-linecap="square">${marks}</g></svg>`;
 }
 
+/** Corner registration targets, drawn outside the trim box. */
+export function buildRegistrationMarksSvg(
+  width: number,
+  height: number,
+  bleedPx: number,
+  pxPerMm: number,
+): string {
+  if (bleedPx < pxPerMm * 3) return '';
+  const radius = Math.max(2, pxPerMm * 1.2);
+  const gap = Math.max(1, pxPerMm * 0.6);
+  const stroke = Math.max(0.5, pxPerMm * 0.15);
+  const spots: Array<[number, number]> = [
+    [bleedPx, bleedPx],
+    [width - bleedPx, bleedPx],
+    [bleedPx, height - bleedPx],
+    [width - bleedPx, height - bleedPx],
+  ];
+  const marks = spots
+    .map(
+      ([x, y]) =>
+        `<circle cx="${pixel(x)}" cy="${pixel(y)}" r="${pixel(radius)}" fill="none"/><line x1="${pixel(x - radius - gap)}" y1="${pixel(y)}" x2="${pixel(x + radius + gap)}" y2="${pixel(y)}"/><line x1="${pixel(x)}" y1="${pixel(y - radius - gap)}" x2="${pixel(x)}" y2="${pixel(y + radius + gap)}"/>`,
+    )
+    .join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><g stroke="#000000" stroke-width="${pixel(stroke)}">${marks}</g></svg>`;
+}
+
+/** Small CMYK/RGB patch bar in the bottom bleed. */
+export function buildColorBarsSvg(
+  width: number,
+  height: number,
+  bleedPx: number,
+  pxPerMm: number,
+): string {
+  if (bleedPx < pxPerMm * 3) return '';
+  const colors = [
+    '#00ffff',
+    '#ff00ff',
+    '#ffff00',
+    '#000000',
+    '#ff0000',
+    '#00ff00',
+    '#0000ff',
+    '#808080',
+  ];
+  const barHeight = Math.max(2, bleedPx * 0.45);
+  const barY = height - bleedPx + (bleedPx - barHeight) / 2;
+  const barWidth = Math.min(width * 0.5, bleedPx * 12);
+  const cell = barWidth / colors.length;
+  const rects = colors
+    .map(
+      (color, index) =>
+        `<rect x="${pixel(width / 2 - barWidth / 2 + index * cell)}" y="${pixel(barY)}" width="${pixel(cell)}" height="${pixel(barHeight)}" fill="${color}"/>`,
+    )
+    .join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${rects}</svg>`;
+}
+
+/** Slug line in the bottom-left bleed area. */
+export function buildSlugSvg(
+  width: number,
+  height: number,
+  bleedPx: number,
+  pxPerMm: number,
+  text: string,
+): string {
+  if (bleedPx < pxPerMm * 2 || text.trim().length === 0) return '';
+  const fontSize = Math.max(2, bleedPx * 0.32);
+  const x = bleedPx;
+  const y = height - bleedPx * 0.25;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><text x="${pixel(x)}" y="${pixel(y)}" font-family="Helvetica, Arial, sans-serif" font-size="${pixel(fontSize)}" fill="#000000">${escapeXml(text)}</text></svg>`;
+}
+
 export interface RenderPageOptions {
   /** Draw crop marks in the bleed area. Defaults to false. */
   cropMarks?: boolean;
+  /** Draw corner registration targets in the bleed area. */
+  registrationMarks?: boolean;
+  /** Draw a small colour bar in the bleed area. */
+  colorBars?: boolean;
+  /** Optional slug line (album/page/date) in the bleed area. */
+  slug?: string | null;
   /** Extend edge artwork into the bleed instead of leaving it blank. Defaults to true. */
   bleedArtwork?: boolean;
   /** Output colour space. Defaults to sRGB. */
@@ -333,11 +411,27 @@ export async function renderAlbumPage(input: RenderPageInput): Promise<ExportPag
       .toBuffer();
   }
 
-  if (input.cropMarks && bleedPx > 0) {
-    const marks = buildCropMarksSvg(mediaWidth, mediaHeight, bleedPx, pxPerMm);
-    if (marks) {
+  if (bleedPx > 0) {
+    const marks: Buffer[] = [];
+    if (input.cropMarks) {
+      const crop = buildCropMarksSvg(mediaWidth, mediaHeight, bleedPx, pxPerMm);
+      if (crop) marks.push(Buffer.from(crop));
+    }
+    if (input.registrationMarks) {
+      const registration = buildRegistrationMarksSvg(mediaWidth, mediaHeight, bleedPx, pxPerMm);
+      if (registration) marks.push(Buffer.from(registration));
+    }
+    if (input.colorBars) {
+      const bars = buildColorBarsSvg(mediaWidth, mediaHeight, bleedPx, pxPerMm);
+      if (bars) marks.push(Buffer.from(bars));
+    }
+    if (input.slug) {
+      const slug = buildSlugSvg(mediaWidth, mediaHeight, bleedPx, pxPerMm, input.slug);
+      if (slug) marks.push(Buffer.from(slug));
+    }
+    if (marks.length > 0) {
       bytes = await sharp(bytes)
-        .composite([{ input: Buffer.from(marks), left: 0, top: 0 }])
+        .composite(marks.map((mark) => ({ input: mark, left: 0, top: 0 })))
         .withMetadata({ density: dpi })
         .withIccProfile(colorSpace)
         .jpeg({ quality: 95, chromaSubsampling: '4:4:4' })

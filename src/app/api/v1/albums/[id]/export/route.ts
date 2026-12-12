@@ -12,6 +12,9 @@ const bodySchema = z.object({
   dpi: z.number().int().min(72).max(300).optional(),
   pageIds: z.array(z.uuid()).max(100).optional(),
   cropMarks: z.boolean().optional(),
+  registrationMarks: z.boolean().optional(),
+  colorBars: z.boolean().optional(),
+  includeSlug: z.boolean().optional(),
   bleedArtwork: z.boolean().optional(),
   colorSpace: z.enum(['srgb', 'cmyk']).optional(),
 });

@@ -55,6 +55,9 @@ export interface ExportRenderOptions {
   dpi: number;
   pageIds: readonly string[];
   cropMarks: boolean;
+  registrationMarks: boolean;
+  colorBars: boolean;
+  includeSlug: boolean;
   bleedArtwork: boolean;
   colorSpace: 'srgb' | 'cmyk';
   format: ExportJobFormat;
@@ -155,6 +158,9 @@ export function resolveExportJobSettings(
       dpi,
       pageIds,
       cropMarks: true,
+      registrationMarks: false,
+      colorBars: false,
+      includeSlug: false,
       bleedArtwork: true,
       colorSpace: 'srgb',
       format,
@@ -168,6 +174,9 @@ export function resolveExportJobSettings(
     dpi,
     pageIds,
     cropMarks: input.cropMarks ?? true,
+    registrationMarks: input.registrationMarks ?? false,
+    colorBars: input.colorBars ?? false,
+    includeSlug: input.includeSlug ?? false,
     bleedArtwork: input.bleedArtwork ?? true,
     colorSpace: input.colorSpace ?? 'srgb',
     format,
@@ -402,6 +411,9 @@ class ExportJobManagerImpl implements ExportJobManager {
           dpi: settings.dpi,
           pageIds: settings.pageIds,
           cropMarks: settings.cropMarks,
+          registrationMarks: settings.registrationMarks,
+          colorBars: settings.colorBars,
+          includeSlug: settings.includeSlug,
           bleedArtwork: settings.bleedArtwork,
           colorSpace: settings.colorSpace,
           format: settings.format,

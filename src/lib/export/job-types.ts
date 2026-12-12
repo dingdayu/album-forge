@@ -21,6 +21,9 @@ export interface ExportJobSettings {
   dpi: number;
   pageIds: string[];
   cropMarks: boolean;
+  registrationMarks: boolean;
+  colorBars: boolean;
+  includeSlug: boolean;
   bleedArtwork: boolean;
   format: ExportJobFormat;
   colorSpace: ExportColorSpace;
@@ -63,6 +66,9 @@ export interface CreateExportJobInput {
   dpi?: number;
   pageIds?: string[];
   cropMarks?: boolean;
+  registrationMarks?: boolean;
+  colorBars?: boolean;
+  includeSlug?: boolean;
   bleedArtwork?: boolean;
   colorSpace?: ExportColorSpace;
   /** Photo size for `format: 'images'` (defaults to 4-inch). */

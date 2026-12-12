@@ -57,6 +57,8 @@ export interface AlbumPdfResult {
 
 export interface ExportAlbumPdfOptions extends RenderPageOptions {
   dpi?: number;
+  /** Derive a slug line from the album name and DPI. */
+  includeSlug?: boolean;
   pageIds?: readonly string[];
   /** Receives 0..100 while the export runs. */
   onProgress?: (progress: number) => void;
@@ -128,6 +130,9 @@ export async function exportAlbumPdf(
         dpi,
         assetBytes: bytesById,
         cropMarks: options.cropMarks ?? true,
+        registrationMarks: options.registrationMarks ?? false,
+        colorBars: options.colorBars ?? false,
+        slug: options.includeSlug ? `${album.name} · ${dpi} DPI` : null,
         bleedArtwork: options.bleedArtwork ?? true,
         colorSpace: options.colorSpace ?? 'srgb',
         includeText: false,

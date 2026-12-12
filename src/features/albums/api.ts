@@ -105,6 +105,9 @@ export interface ExportPdfInput {
   dpi: number;
   pageIds?: string[];
   cropMarks?: boolean;
+  registrationMarks?: boolean;
+  colorBars?: boolean;
+  includeSlug?: boolean;
   bleedArtwork?: boolean;
   colorSpace?: 'srgb' | 'cmyk';
 }

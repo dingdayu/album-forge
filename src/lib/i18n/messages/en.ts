@@ -640,6 +640,9 @@ export const en = {
   'designer.export.colorSpace.srgb': 'sRGB',
   'designer.export.colorSpace.cmyk': 'CMYK (generic)',
   'designer.export.cropMarks': 'Crop marks',
+  'designer.export.registrationMarks': 'Registration marks',
+  'designer.export.colorBars': 'Colour bars',
+  'designer.export.slug': 'Slug line',
   'designer.export.bleedArtwork': 'Extend artwork into bleed',
   'designer.export.background': 'Background export',
   'designer.export.backgroundHint':

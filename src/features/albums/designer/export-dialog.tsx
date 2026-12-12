@@ -116,6 +116,9 @@ export function ExportDialog({
   const { t } = useI18n();
   const [dpi, setDpi] = useState(300);
   const [cropMarks, setCropMarks] = useState(true);
+  const [registrationMarks, setRegistrationMarks] = useState(false);
+  const [colorBars, setColorBars] = useState(false);
+  const [includeSlug, setIncludeSlug] = useState(false);
   const [bleedArtwork, setBleedArtwork] = useState(true);
   const [colorSpace, setColorSpace] = useState<'srgb' | 'cmyk'>('srgb');
   const [photoSize, setPhotoSize] = useState<PhotoExportSize>('4cun');
@@ -155,6 +158,9 @@ export function ExportDialog({
       const exportResult = await albumsApi.exportPdf(albumId, {
         dpi,
         cropMarks,
+        registrationMarks,
+        colorBars,
+        includeSlug,
         bleedArtwork,
         colorSpace,
       });
@@ -199,7 +205,7 @@ export function ExportDialog({
   function startBackgroundExport(): void {
     clearJobErrors();
     startJob.mutate(
-      { dpi, cropMarks, bleedArtwork, colorSpace },
+      { dpi, cropMarks, registrationMarks, colorBars, includeSlug, bleedArtwork, colorSpace },
       { onSuccess: (response) => setSelectedJobId(response.job.id) },
     );
   }
@@ -332,6 +338,21 @@ export function ExportDialog({
                     label={t('designer.export.cropMarks')}
                     value={cropMarks}
                     onChange={setCropMarks}
+                  />
+                  <CheckboxInput
+                    label={t('designer.export.registrationMarks')}
+                    value={registrationMarks}
+                    onChange={setRegistrationMarks}
+                  />
+                  <CheckboxInput
+                    label={t('designer.export.colorBars')}
+                    value={colorBars}
+                    onChange={setColorBars}
+                  />
+                  <CheckboxInput
+                    label={t('designer.export.slug')}
+                    value={includeSlug}
+                    onChange={setIncludeSlug}
                   />
                   <CheckboxInput
                     label={t('designer.export.bleedArtwork')}
