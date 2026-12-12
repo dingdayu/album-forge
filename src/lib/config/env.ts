@@ -57,6 +57,11 @@ const envSchema = z
     EXPORT_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(7),
     EXPORT_STALE_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
 
+    ICC_PROFILE_DIR: z.string().optional().or(z.literal('')),
+    ICC_PROFILE_FOGRA39: z.string().optional().or(z.literal('')),
+    ICC_PROFILE_GRACOL: z.string().optional().or(z.literal('')),
+    ICC_PROFILE_JAPAN_COLOR: z.string().optional().or(z.literal('')),
+
     STORAGE_BACKEND: z.enum(['local', 's3']).default('local'),
     STORAGE_LOCAL_ROOT: z.string().min(1).default('./data/storage'),
     STORAGE_KEY_PREFIX: z.string().default(''),
