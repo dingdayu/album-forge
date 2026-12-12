@@ -598,6 +598,7 @@ export const zhCN: Messages = {
   'designer.batch.none': '请先在画框中放入照片。',
   'designer.batch.close': '关闭',
 
+  'designer.marks.toggle': '印前标记',
   'designer.export.action': '导出',
   'designer.export.title': '导出相册',
   'designer.export.subtitle': '先校验页面，再从原图渲染可印刷 PDF。',

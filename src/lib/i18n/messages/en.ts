@@ -618,6 +618,7 @@ export const en = {
   'designer.batch.none': 'Add a photo to a frame first.',
   'designer.batch.close': 'Close',
 
+  'designer.marks.toggle': 'Print marks',
   'designer.export.action': 'Export',
   'designer.export.title': 'Export album',
   'designer.export.subtitle':

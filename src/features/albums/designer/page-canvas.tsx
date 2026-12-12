@@ -63,6 +63,8 @@ export interface PageCanvasProps {
   selectedFrameId: string | null;
   selectedFrameIds: readonly string[];
   selectedTextId: string | null;
+  showPrintMarks: boolean;
+  albumName: string;
   assetAspects: ReadonlyMap<string, number>;
   onSelectFrame: (frameId: string | null, additive?: boolean) => void;
   onSelectText: (textId: string | null) => void;
@@ -87,6 +89,8 @@ export function PageCanvas({
   selectedFrameId,
   selectedFrameIds,
   selectedTextId,
+  showPrintMarks,
+  albumName,
   assetAspects,
   onSelectFrame,
   onSelectText,
@@ -840,6 +844,77 @@ export function PageCanvas({
           </g>
         );
       })}
+
+      {showPrintMarks && bleedMm > 0 && (
+        <g pointerEvents="none">
+          {(() => {
+            const gap = bleedMm * 0.2;
+            const length = Math.min(bleedMm * 0.7, 5);
+            const positions = [
+              [0, 0, -1, -1],
+              [pageWidth, 0, 1, -1],
+              [0, pageHeight, -1, 1],
+              [pageWidth, pageHeight, 1, 1],
+            ] as const;
+            return positions.map(([x, y, dx, dy], index) => (
+              <g
+                key={`crop-${index}`}
+                stroke="var(--color-accent)"
+                strokeWidth={strokeWidth}
+                vectorEffect="non-scaling-stroke"
+              >
+                <line x1={x + dx * gap} y1={y} x2={x + dx * (gap + length)} y2={y} />
+                <line x1={x} y1={y + dy * gap} x2={x} y2={y + dy * (gap + length)} />
+              </g>
+            ));
+          })()}
+          {(
+            [
+              [-bleedMm / 2, -bleedMm / 2],
+              [pageWidth + bleedMm / 2, -bleedMm / 2],
+              [-bleedMm / 2, pageHeight + bleedMm / 2],
+              [pageWidth + bleedMm / 2, pageHeight + bleedMm / 2],
+            ] as Array<[number, number]>
+          ).map(([x, y], index) => (
+            <g
+              key={`register-${index}`}
+              stroke="var(--color-accent)"
+              fill="none"
+              strokeWidth={strokeWidth}
+              vectorEffect="non-scaling-stroke"
+            >
+              <circle cx={x} cy={y} r={bleedMm * 0.22} />
+              <line x1={x - bleedMm * 0.35} y1={y} x2={x + bleedMm * 0.35} y2={y} />
+              <line x1={x} y1={y - bleedMm * 0.35} x2={x} y2={y + bleedMm * 0.35} />
+            </g>
+          ))}
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((index) => (
+            <rect
+              key={`bar-${index}`}
+              x={pageWidth / 2 - pageWidth * 0.2 + (pageWidth * 0.4 * index) / 8}
+              y={pageHeight + bleedMm * 0.3}
+              width={(pageWidth * 0.4) / 8}
+              height={bleedMm * 0.4}
+              fill={
+                index % 2 === 0
+                  ? 'var(--color-accent)'
+                  : index % 3 === 0
+                    ? 'var(--color-border-emphasized)'
+                    : 'var(--color-icon-secondary)'
+              }
+            />
+          ))}
+          <text
+            x={0}
+            y={pageHeight + bleedMm * 0.75}
+            fontSize={Math.max(1.5, bleedMm * 0.3)}
+            fill="var(--color-icon-secondary)"
+            fontFamily="Helvetica, Arial, sans-serif"
+          >
+            {albumName} · p{page.position + 1}
+          </text>
+        </g>
+      )}
     </svg>
   );
 }

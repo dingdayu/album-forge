@@ -112,6 +112,7 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
   const [isEditorOpen, setEditorOpen] = useState(false);
   const [isEnhanceOpen, setEnhanceOpen] = useState(false);
   const [isExportOpen, setExportOpen] = useState(false);
+  const [showPrintMarks, setShowPrintMarks] = useState(false);
   const [proofRecipe, setProofRecipe] = useState<EditRecipeV1>(() => defaultEditRecipe());
 
   const showToast = useToast();
@@ -623,6 +624,14 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
                   onClick={() => setProofOpen(true)}
                 />
                 <Button
+                  label={t('designer.marks.toggle')}
+                  variant={showPrintMarks ? 'primary' : 'secondary'}
+                  size="sm"
+                  icon={<StudioIcon name="crop" />}
+                  isDisabled={!draft || album.bleedMm <= 0}
+                  onClick={() => setShowPrintMarks((current) => !current)}
+                />
+                <Button
                   label={t('designer.export.action')}
                   variant="secondary"
                   size="sm"
@@ -691,6 +700,8 @@ export function AlbumDesigner({ albumId }: { albumId: string }) {
                       selectedFrameId={selectedFrameId}
                       selectedFrameIds={selectedFrameIds}
                       selectedTextId={selectedTextId}
+                      showPrintMarks={showPrintMarks}
+                      albumName={album.name}
                       assetAspects={assetAspects}
                       onSelectFrame={selectFrame}
                       onSelectText={selectText}
