@@ -118,8 +118,8 @@ Priority: **P0/P1 done**.
 
 ### Still missing
 
-- Registration marks, colour bars and slug are rendered in the bleed; crop-mark/registration preview in the designer is still missing.
-- Done: registration marks, colour bars and album/DPI slug (crop-mark preview still missing).
+- Registration marks, colour bars, slug and crop/registration preview are now available in the designer and export output.
+- Done: crop/registration marks, colour bars, album/DPI slug and designer preview.
 - Bleed artwork currently repeats edge pixels; photos that do not reach the trim
   edge still leave the page background in the bleed.
 - No asymmetric bleed or per-edge bleed overrides.
