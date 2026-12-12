@@ -167,7 +167,7 @@ curl -s http://localhost:3000/api/v1/albums/<album>/validation
 
 curl -s -X POST http://localhost:3000/api/v1/albums/<album>/export \
   -H 'Content-Type: application/json' \
-  -d '{"dpi":300,"cropMarks":true,"bleedArtwork":true,"colorSpace":"srgb"}' --output album.pdf
+  -d '{"dpi":300,"cropMarks":true,"registrationMarks":false,"colorBars":false,"includeSlug":false,"bleedArtwork":true,"colorSpace":"srgb"}' --output album.pdf
 
 curl -s "http://localhost:3000/api/v1/albums/<album>/pages/<page>/render?dpi=300" \
   --output page.jpg
