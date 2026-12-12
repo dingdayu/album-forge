@@ -63,12 +63,15 @@ Priority: **P1** (inline links and richer rich-text objects are the next steps).
 
 ### Required work
 
-1. Add FOGRA39/GRACoL/Japan Color/custom profiles to the registry (generic CMYK
-   and sRGB are implemented). A structural preflight endpoint now checks page
-   boxes, OutputIntent, XMP PDF/X marker and embedded fonts; external veraPDF /
-   Ghostscript validation is still missing.
-2. Add preflight (veraPDF or Ghostscript) and document the exact PDF/X level.
-3. Add soft proof + ΔE00 checks before accepting a profile combination.
+1. Profile registry now exposes sRGB/generic CMYK and optional FOGRA39/GRACoL/
+   Japan Color files through `ICC_PROFILE_DIR`/`ICC_PROFILE_*`. The files are
+   not bundled, so named press profiles remain unavailable until licensed
+   copies are mounted.
+2. Structural preflight is implemented; veraPDF is auto-detected through
+   `VERAPDF_PATH`/PATH and only a pass sets `certifiedPdfX`. Ghostscript
+   validation remains optional/future.
+3. A generic sRGB-vs-CMYK soft proof now reports CIEDE2000 mean/p95/max.
+   Named-profile soft proof and physical proof acceptance remain.
 4. Add printer/paper profile registry and reproducibility tests.
 5. Add printer-specific marks and physical proof acceptance.
 
@@ -199,7 +202,7 @@ Priority: **4-inch sync and background export are done**; streaming ZIP is P2.
 
 ## Verification baseline
 
-- `npm test`: **369 tests / 39 files**, including export-job formats, crop-mark/
+- `npm test`: **372 tests / 41 files**, including export-job formats, crop-mark/
   bleed, PDF boxes, text editing/wrapping/rich text, snapping, alignment,
   z-order and photo ZIP coverage.
 - `format:check`, `lint`, `typecheck`, `build` pass on the current tree.

@@ -173,6 +173,19 @@ curl -s "http://localhost:3000/api/v1/albums/<album>/pages/<page>/render?dpi=300
   --output page.jpg
 ```
 
+### Color profiles and soft proof
+
+```bash
+curl -s http://localhost:3000/api/v1/system/color-profiles | jq
+curl -s -X POST http://localhost:3000/api/v1/albums/<album>/pages/<page>/soft-proof \
+  -H 'Content-Type: application/json' -d '{"dpi":150}' | jq
+```
+
+The profile registry reports runtime sRGB/generic CMYK plus optional
+FOGRA39/GRACoL/Japan Color files from `ICC_PROFILE_DIR` or the matching
+`ICC_PROFILE_*` variables. Soft proof renders one page in sRGB and generic CMYK
+and returns CIEDE2000 mean/p95/max; it is not an ICC press proof.
+
 ### Structural PDF preflight
 
 ```bash
@@ -230,6 +243,10 @@ An empty `pageIds` means all pages. Artifacts are stored under
 `exports/{jobId}/…` and expire after `EXPORT_RETENTION_DAYS` (default 7). The
 worker is in-process; rows are durable, but a `queued`/`running` row left by a
 restart must be cancelled and retried.
+
+The preflight response sets `certifiedPdfX: true` only when veraPDF is installed
+(detected through `VERAPDF_PATH` or PATH) and reports a pass. Without it the
+report is structural only.
 
 PDF export is rejected with `422 export_validation_failed` while preflight has
 blocking errors. Successful PDF responses include `X-AlbumForge-Pages` and

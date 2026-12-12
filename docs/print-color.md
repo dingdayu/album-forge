@@ -74,3 +74,14 @@ Do not advertise exported files as PDF/X until a preflight tool passes them.
 2. PDF/X-4 XMP + preflight.
 3. CMYK profiles and conversion.
 4. Soft proof and physical-proof acceptance.
+
+## Runtime profile registry
+
+`GET /api/v1/system/color-profiles` lists sRGB, generic CMYK and optional
+FOGRA39/GRACoL/Japan Color profiles. AlbumForge does not bundle licensed press
+profiles; mount them and set `ICC_PROFILE_DIR` or `ICC_PROFILE_FOGRA39`,
+`ICC_PROFILE_GRACOL`, `ICC_PROFILE_JAPAN_COLOR`.
+
+`POST /api/v1/albums/{id}/pages/{pageId}/soft-proof` compares sRGB and generic
+CMYK renders with CIEDE2000. Named-profile proofing and physical proof
+acceptance still require licensed profiles and a print workflow.
