@@ -34,12 +34,12 @@ capability detection. AI analysis is wired through the Vercel AI SDK and Mastra.
 | Smart Enhance     | Scene classification, recommended look/crop, editor suggestions, batch review                                                                                                                                                |
 | Print export      | Validation, 300 DPI JPEG/PDF, sRGB/CMYK, vector text, crop marks, PDF boxes, background jobs, individual 4-inch/4R JPG ZIP (sync or background)                                                                              |
 | Edit pipeline     | 2560 px proxy, `EditRecipeV1`, WebGL2 preview, frame recipes, proof + ΔE00                                                                                                                                                   |
-| Database          | PostgreSQL 17, Drizzle schema, **12 tables**, six reviewed migrations                                                                                                                                                        |
+| Database          | PostgreSQL 17, Drizzle schema, **12 tables**, seven reviewed migrations                                                                                                                                                      |
 | Storage           | Local disk and S3-compatible (RustFS/MinIO/AWS) behind one interface                                                                                                                                                         |
 | Fonts             | Smiley Sans, Ma Shan Zheng, LXGW WenKai — SIL OFL 1.1; bundled and installed in Docker                                                                                                                                       |
 | Photo roots       | Read-only, allow-listed roots; traversal and symlink escape blocked                                                                                                                                                          |
 | APIs              | health, system, filesystem, assets, AI, albums/templates, print export, video/batch                                                                                                                                          |
-| Quality           | Production build, lint, typecheck; **361 Vitest tests** in 37 files                                                                                                                                                          |
+| Quality           | Production build, lint, typecheck; **366 Vitest tests** in 38 files                                                                                                                                                          |
 | Deployment        | Dockerfile, Compose (app + PostgreSQL + optional RustFS), `.env.example`, Makefile, CI                                                                                                                                       |
 | Photo library     | Uploads, root import, EXIF, thumbnails/previews, duplicate detection, grid, multi-select                                                                                                                                     |
 | Video moments     | Video import, poster, local analysis, audio/motion peaks, AI ranking, story pages                                                                                                                                            |
@@ -307,10 +307,10 @@ See [architecture.md](./docs/architecture.md) for the full boundary model and
 | Capability                                                          | Phase |
 | ------------------------------------------------------------------- | ----- |
 | Batch upload progress, direct S3 presign, streaming uploads         | 2/6   |
-| Resize snapping and richer inline typography                        | 3     |
+| Inline font family/underline/links and richer typography            | 3     |
 | Custom template authoring, import/export of template documents      | 3     |
 | PDF/X-4 preflight, FOGRA/GRACoL profiles, printer-specific marks    | 5     |
-| Contact-sheet `contain`/custom fit, QR video links                  | 5/6   |
+| QR video links                                                      | 5/6   |
 | Native video-input model adapter                                    | 6     |
 | Authentication, authorisation, audit, rate limits, backups, metrics | 6     |
 

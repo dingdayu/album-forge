@@ -1,6 +1,6 @@
 # Remaining tasks and current status
 
-Last checked: **2026-12-11**. This file is the working backlog after the video,
+Last checked: **2026-12-12**. This file is the working backlog after the video,
 font and print-export changes. It separates what is actually implemented from
 what still needs a product or print decision.
 
@@ -29,6 +29,8 @@ what still needs a product or print decision.
   size (inline sizes scale with it), and per-text z-order (front/forward/backward/back).
 - Frame rubber-band and shift multi-select, alignment to page edges/centre and
   equal-gap horizontal/vertical distribution over the selection or the page.
+- Text resize handles snap to page, margin, frame and text edges. Contact-sheet
+  frames default to `contain`; per-frame `cover`/`contain` is editable.
 - Per-frame z-order controls.
 
 ### Still missing
@@ -87,14 +89,14 @@ acceptance. Do not claim certified PDF/X until preflight passes.
 
 ### Still missing
 
-- Stale `running` rows left by a crashed process are not auto-recovered; add a
-  lease/heartbeat or cancel-then-retry flow.
+- Running jobs older than `EXPORT_STALE_MINUTES` (default 15) are marked failed on
+  worker startup and can be retried. Progress writes double as the heartbeat.
 - Progress is page-level (not per-photo); cancellation waits for the current
   page render to finish.
 - No PDF/X/ICC conversion inside the worker beyond the sRGB baseline.
 - No authentication on the download endpoint.
 
-Priority: **P0 done**; add stale-job recovery as **P1**.
+Priority: **P0/P1 done**.
 
 ## 4. Crop marks and bleed artwork
 
@@ -140,11 +142,10 @@ Priority: **P2** (basic marks/bleed done; printer-specific marks later).
 
 ### P1 — product completion
 
-- Resize snapping and richer inline typography.
+- Inline font family/underline/links and richer typography.
 - PDF/X-4 metadata/preflight and CMYK profiles (sRGB output intent is done).
 - Durable batch queue / multi-worker if deployment needs it; pause mid-item.
-- Export stale-running recovery/lease heartbeats.
-- Contact-sheet `contain`/custom fit (current cover crop cuts video edges).
+- Contact-sheet has `contain` fit; custom per-cell fit policy remains optional.
 - QR link back to the original video.
 - Native video-input model adapter implementation.
 - Candidate-frame TTL/storage GC and accepted-frame policy on video deletion.
@@ -195,7 +196,7 @@ Priority: **4-inch sync and background export are done**; streaming ZIP is P2.
 
 ## Verification baseline
 
-- `npm test`: **361 tests / 37 files**, including export-job formats, crop-mark/
+- `npm test`: **366 tests / 38 files**, including export-job formats, crop-mark/
   bleed, PDF boxes, text editing/wrapping/rich text, snapping, alignment,
   z-order and photo ZIP coverage.
 - `format:check`, `lint`, `typecheck`, `build` pass on the current tree.

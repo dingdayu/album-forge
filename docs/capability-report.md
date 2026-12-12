@@ -130,15 +130,15 @@ resampling, not a compliance claim.
 
 ### 2.7 Platform
 
-| Capability                                 | Status      | Evidence                                           |
-| ------------------------------------------ | ----------- | -------------------------------------------------- |
-| PostgreSQL schema (12 tables) + migrations | Implemented | `src/lib/db/schema.ts`, `drizzle/**`               |
-| Local + S3 storage                         | Implemented | `src/lib/storage/**`                               |
-| Health/readiness/version/info              | Implemented | `/api/v1/health/**`, `/api/v1/system/**`           |
-| Structured logs + request ids              | Implemented | `src/lib/logger.ts`, `api-route.ts`                |
-| Docker Compose + CI                        | Foundation  | `docker compose config` passes; image not run here |
-| Auth / permissions / audit                 | Not started | trusted LAN only                                   |
-| Background/export workers                  | Implemented | `export_jobs` worker, progress, cancel, retry      |
+| Capability                                               | Status      | Evidence                                           |
+| -------------------------------------------------------- | ----------- | -------------------------------------------------- |
+| PostgreSQL schema (12 tables, 7 migrations) + migrations | Implemented | `src/lib/db/schema.ts`, `drizzle/**`               |
+| Local + S3 storage                                       | Implemented | `src/lib/storage/**`                               |
+| Health/readiness/version/info                            | Implemented | `/api/v1/health/**`, `/api/v1/system/**`           |
+| Structured logs + request ids                            | Implemented | `src/lib/logger.ts`, `api-route.ts`                |
+| Docker Compose + CI                                      | Foundation  | `docker compose config` passes; image not run here |
+| Auth / permissions / audit                               | Not started | trusted LAN only                                   |
+| Background/export workers                                | Implemented | `export_jobs` worker, progress, cancel, retry      |
 
 ### 2.8 Video moments (v1)
 

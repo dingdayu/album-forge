@@ -2,8 +2,8 @@
 
 The schema is defined in `src/lib/db/schema.ts` and materialised by the reviewed
 SQL migrations `drizzle/0000_overjoyed_diamondback.sql`, `drizzle/0001_rainy_bulldozer.sql`, `drizzle/0002_volatile_outlaw_kid.sql`, `drizzle/0003_frame_recipe.sql`,
-`drizzle/0004_video_assets.sql`, and `drizzle/0005_app_settings.sql`. They
-contain **12 tables**
+`drizzle/0004_video_assets.sql`, `drizzle/0005_app_settings.sql`, and
+`drizzle/0006_frame_fit.sql`. They contain **12 tables**
 covering templates, projects, pages, assets, selections, metadata,
 transformations, frames, text, AI analyses and export jobs.
 
@@ -545,7 +545,7 @@ TypeScript constant list **and** generating a migration that replaces the
 
 Current state: migrations `0000_overjoyed_diamondback`, `0001_rainy_bulldozer`,
 `0002_volatile_outlaw_kid`, `0003_frame_recipe`, `0004_video_assets` and
-`0005_app_settings` define all 12 tables,
+`0005_app_settings` and `0006_frame_fit` define all 12 tables,
 foreign keys, indexes and `CHECK` constraints.
 
 ## 9. Metadata conventions
