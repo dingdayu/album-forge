@@ -26,7 +26,8 @@ what still needs a product or print decision.
 - Text width and height are editable in millimetres and by three resize
   handles. Wrapped lines are shared by the canvas, JPEG proof and vector PDF.
 - Inline bold/italic/colour/size markup, whole-box bold/italic, auto-fit font
-  size (inline sizes scale with it), and per-text z-order (front/forward/backward/back).
+  size (inline sizes scale with it), inline font family/underline, and
+  per-text z-order (front/forward/backward/back).
 - Frame rubber-band and shift multi-select, alignment to page edges/centre and
   equal-gap horizontal/vertical distribution over the selection or the page.
 - Text resize handles snap to page, margin, frame and text edges. Contact-sheet
@@ -35,16 +36,16 @@ what still needs a product or print decision.
 
 ### Still missing
 
-- Rich text supports inline bold/italic/colour/size and whole-box styles; more
-  advanced inline typography (font family, underline, links) is not implemented.
-  Text content is clipped to the text box.
+- Rich text supports inline bold/italic/colour/size/font-family/underline and
+  whole-box styles; inline links and other advanced rich-text objects are not
+  implemented. Text content is clipped to the text box.
 - PDF text is now drawn as **vector text with embedded fonts**; page JPEG
   downloads still contain the raster proof overlay.
 - Generic text without a family still falls back to Helvetica/DejaVu; only
   captions/titles use the bundled fonts.
 - Browser first load of Ma Shan Zheng is ~5.6 MB; no subsetting/woff2 yet.
 
-Priority: **P1** (resize snapping and richer inline typography are the next steps).
+Priority: **P1** (inline links and richer rich-text objects are the next steps).
 
 ## 2. ICC, CMYK and PDF/X
 
@@ -63,7 +64,9 @@ Priority: **P1** (resize snapping and richer inline typography are the next step
 ### Required work
 
 1. Add FOGRA39/GRACoL/Japan Color/custom profiles to the registry (generic CMYK
-   and sRGB are implemented).
+   and sRGB are implemented). A structural preflight endpoint now checks page
+   boxes, OutputIntent, XMP PDF/X marker and embedded fonts; external veraPDF /
+   Ghostscript validation is still missing.
 2. Add preflight (veraPDF or Ghostscript) and document the exact PDF/X level.
 3. Add soft proof + ΔE00 checks before accepting a profile combination.
 4. Add printer/paper profile registry and reproducibility tests.
@@ -142,7 +145,7 @@ Priority: **P2** (basic marks/bleed done; printer-specific marks later).
 
 ### P1 — product completion
 
-- Inline font family/underline/links and richer typography.
+- Inline links and richer rich-text objects.
 - PDF/X-4 metadata/preflight and CMYK profiles (sRGB output intent is done).
 - Durable batch queue / multi-worker if deployment needs it; pause mid-item.
 - Contact-sheet has `contain` fit; custom per-cell fit policy remains optional.
@@ -196,7 +199,7 @@ Priority: **4-inch sync and background export are done**; streaming ZIP is P2.
 
 ## Verification baseline
 
-- `npm test`: **366 tests / 38 files**, including export-job formats, crop-mark/
+- `npm test`: **369 tests / 39 files**, including export-job formats, crop-mark/
   bleed, PDF boxes, text editing/wrapping/rich text, snapping, alignment,
   z-order and photo ZIP coverage.
 - `format:check`, `lint`, `typecheck`, `build` pass on the current tree.

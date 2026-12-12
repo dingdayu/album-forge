@@ -173,6 +173,19 @@ curl -s "http://localhost:3000/api/v1/albums/<album>/pages/<page>/render?dpi=300
   --output page.jpg
 ```
 
+### Structural PDF preflight
+
+```bash
+curl -s -X POST http://localhost:3000/api/v1/albums/<album>/preflight \
+  -H 'Content-Type: application/json' \
+  -d '{"dpi":300,"cropMarks":true,"bleedArtwork":true,"colorSpace":"srgb"}' | jq
+```
+
+Builds the PDF and checks pages, BleedBox/TrimBox, OutputIntent, XMP PDF/X
+marker and embedded fonts. The report always sets `certifiedPdfX: false`:
+veraPDF or Ghostscript validation is still required before claiming PDF/X-4
+certification.
+
 ### Individual photo prints
 
 ```bash

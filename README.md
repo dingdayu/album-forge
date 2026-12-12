@@ -39,7 +39,7 @@ capability detection. AI analysis is wired through the Vercel AI SDK and Mastra.
 | Fonts             | Smiley Sans, Ma Shan Zheng, LXGW WenKai — SIL OFL 1.1; bundled and installed in Docker                                                                                                                                       |
 | Photo roots       | Read-only, allow-listed roots; traversal and symlink escape blocked                                                                                                                                                          |
 | APIs              | health, system, filesystem, assets, AI, albums/templates, print export, video/batch                                                                                                                                          |
-| Quality           | Production build, lint, typecheck; **366 Vitest tests** in 38 files                                                                                                                                                          |
+| Quality           | Production build, lint, typecheck; **369 Vitest tests** in 39 files                                                                                                                                                          |
 | Deployment        | Dockerfile, Compose (app + PostgreSQL + optional RustFS), `.env.example`, Makefile, CI                                                                                                                                       |
 | Photo library     | Uploads, root import, EXIF, thumbnails/previews, duplicate detection, grid, multi-select                                                                                                                                     |
 | Video moments     | Video import, poster, local analysis, audio/motion peaks, AI ranking, story pages                                                                                                                                            |
@@ -307,7 +307,7 @@ See [architecture.md](./docs/architecture.md) for the full boundary model and
 | Capability                                                          | Phase |
 | ------------------------------------------------------------------- | ----- |
 | Batch upload progress, direct S3 presign, streaming uploads         | 2/6   |
-| Inline font family/underline/links and richer typography            | 3     |
+| Inline links and richer typography                                  | 3     |
 | Custom template authoring, import/export of template documents      | 3     |
 | PDF/X-4 preflight, FOGRA/GRACoL profiles, printer-specific marks    | 5     |
 | QR video links                                                      | 5/6   |
