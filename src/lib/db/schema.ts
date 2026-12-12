@@ -48,6 +48,7 @@ export const layoutCategoryValues = [
 export const textKindValues = ['caption', 'date', 'description', 'title', 'free'] as const;
 export const textSourceValues = ['manual', 'exif', 'ai'] as const;
 export const textAlignmentValues = ['left', 'center', 'right'] as const;
+export const frameFitValues = ['cover', 'contain'] as const;
 export const aiAnalysisKindValues = [
   'understanding',
   'subjects',
@@ -464,6 +465,7 @@ export const photoFrames = pgTable(
     photoWidthMm: doublePrecision('photo_width_mm'),
     photoHeightMm: doublePrecision('photo_height_mm'),
     paddingMm: doublePrecision('padding_mm').notNull().default(0),
+    fit: text('fit', { enum: frameFitValues }).notNull().default('cover'),
     border: jsonObject('border'),
     background: jsonObject('background'),
     /**

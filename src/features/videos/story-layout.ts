@@ -187,6 +187,7 @@ export function storyFrames(layout: StoryLayout, assetIds: readonly string[]): F
       assetId: assetIds[index]!,
       ...rect,
       paddingMm: 1.5,
+      fit: 'contain',
       zIndex: 0,
       locked: false,
     }));

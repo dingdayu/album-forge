@@ -58,6 +58,8 @@ describe('contact sheet layout', () => {
     expect(frames.map((frame) => frame.assetId)).toEqual(ids);
     expect(rects).toHaveLength(9);
 
+    expect(frames.every((frame) => frame.fit === 'contain')).toBe(true);
+
     const columns = new Set(frames.map((frame) => frame.x.toFixed(6)));
     const rows = new Set(frames.map((frame) => frame.y.toFixed(6)));
     expect(columns.size).toBe(3);

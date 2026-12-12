@@ -61,6 +61,31 @@ function nearestSnap(
   return nearest;
 }
 
+/** Snap a single edge to the closest target line. */
+export function snapEdge(
+  valueMm: number,
+  targets: readonly number[],
+  thresholdMm: number,
+  axis: 'x' | 'y',
+): { value: number; guide: SnapGuide | null } {
+  if (!Number.isFinite(thresholdMm) || thresholdMm <= 0) {
+    return { value: valueMm, guide: null };
+  }
+  let bestDelta = 0;
+  let bestTarget: number | null = null;
+  for (const target of targets) {
+    const delta = target - valueMm;
+    if (Math.abs(delta) > thresholdMm) continue;
+    if (bestTarget === null || Math.abs(delta) < Math.abs(bestDelta)) {
+      bestDelta = delta;
+      bestTarget = target;
+    }
+  }
+  return bestTarget === null
+    ? { value: valueMm, guide: null }
+    : { value: valueMm + bestDelta, guide: { axis, positionMm: bestTarget } };
+}
+
 /**
  * Move a box onto the closest vertical and horizontal alignment line.
  *

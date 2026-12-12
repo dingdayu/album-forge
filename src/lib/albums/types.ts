@@ -36,6 +36,7 @@ export interface FrameInput {
   photoWidthMm?: number | null;
   photoHeightMm?: number | null;
   paddingMm?: number;
+  fit?: 'cover' | 'contain';
   border?: unknown | null;
   background?: unknown | null;
   /**

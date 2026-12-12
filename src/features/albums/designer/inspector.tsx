@@ -548,11 +548,25 @@ export function Inspector({
         </Grid>
       </VStack>
 
-      <CheckboxInput
-        label={t('designer.inspector.locked')}
-        value={frame.locked ?? false}
-        onChange={(checked) => onPatchFrame({ locked: checked })}
-      />
+      <HStack gap={3} wrap="wrap" vAlign="end">
+        <Selector
+          label={t('designer.inspector.fit')}
+          width={180}
+          options={[
+            { value: 'cover', label: t('designer.inspector.fit.cover') },
+            { value: 'contain', label: t('designer.inspector.fit.contain') },
+          ]}
+          value={frame.fit ?? 'cover'}
+          onChange={(value) => {
+            if (value === 'cover' || value === 'contain') onPatchFrame({ fit: value });
+          }}
+        />
+        <CheckboxInput
+          label={t('designer.inspector.locked')}
+          value={frame.locked ?? false}
+          onChange={(checked) => onPatchFrame({ locked: checked })}
+        />
+      </HStack>
 
       <HStack gap={1} vAlign="center" wrap="wrap">
         <Text type="label" color="accent">

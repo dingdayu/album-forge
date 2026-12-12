@@ -123,6 +123,7 @@ function toFrameDetail(row: PhotoFrame): FrameDetail {
     photoWidthMm: row.photoWidthMm,
     photoHeightMm: row.photoHeightMm,
     paddingMm: row.paddingMm,
+    fit: row.fit,
     border: row.border,
     background: row.background,
     recipe: row.recipe,
@@ -310,6 +311,7 @@ export interface FrameWriteInput {
   photoWidthMm?: number | null;
   photoHeightMm?: number | null;
   paddingMm?: number;
+  fit?: 'cover' | 'contain';
   border?: unknown;
   background?: unknown;
   /** Validated `EditRecipeV1`; null/undefined persists SQL NULL. */
@@ -397,6 +399,7 @@ async function insertFrames(
       photoWidthMm: frame.photoWidthMm ?? null,
       photoHeightMm: frame.photoHeightMm ?? null,
       paddingMm: frame.paddingMm ?? 0,
+      fit: frame.fit ?? 'cover',
       border: jsonOrEmpty(frame.border),
       background: jsonOrEmpty(frame.background),
       recipe: recipeOrNull(frame.recipe),

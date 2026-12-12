@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { snapBoxToTargets } from '@/features/albums/designer/snapping';
+import { snapBoxToTargets, snapEdge } from '@/features/albums/designer/snapping';
 
 describe('designer snapping', () => {
   it('snaps the left edge to a guide', () => {
@@ -45,6 +45,14 @@ describe('designer snapping', () => {
       2,
     );
     expect(result).toEqual({ x: 20, y: 20, guides: [] });
+  });
+
+  it('snaps a resized edge to the nearest guide', () => {
+    expect(snapEdge(99, [100, 140], 2, 'x')).toEqual({
+      value: 100,
+      guide: { axis: 'x', positionMm: 100 },
+    });
+    expect(snapEdge(120, [100, 140], 2, 'y')).toEqual({ value: 120, guide: null });
   });
 
   it('does nothing when snapping is disabled', () => {

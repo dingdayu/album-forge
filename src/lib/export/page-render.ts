@@ -282,7 +282,11 @@ export async function renderAlbumPage(input: RenderPageInput): Promise<ExportPag
     }
 
     const photo = await sharp(rendered.bytes)
-      .resize(openingWidth, openingHeight, { fit: 'cover', position: 'centre' })
+      .resize(openingWidth, openingHeight, {
+        fit: frame.fit === 'contain' ? 'contain' : 'cover',
+        position: 'centre',
+        background: backgroundColor(frame.background, page.background, album.background),
+      })
       .jpeg({ quality: 95, chromaSubsampling: '4:4:4' })
       .toBuffer();
     layers.push({ input: photo, left, top });

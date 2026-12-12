@@ -24,7 +24,7 @@ import {
   type NormalizedRect,
 } from './geometry';
 import { isNeutralRecipe, readFrameRecipe } from './recipe-utils';
-import { snapBoxToTargets, type BoxMm, type SnapGuide } from './snapping';
+import { snapBoxToTargets, snapEdge, type BoxMm, type SnapGuide } from './snapping';
 
 interface DragState {
   frameId: string;
@@ -281,27 +281,55 @@ export function PageCanvas({
       if (textDrag.mode !== 'move') {
         const minTextWidth = Math.min(1, 10 / pageWidth);
         const minTextHeight = Math.min(1, 10 / pageHeight);
-        const width =
+        const targets = snapTargets(undefined, textDrag.textId);
+        let width =
           textDrag.mode === 'resize-y'
             ? textDrag.startWidth
             : Math.min(
                 Math.max(textDrag.startWidth + dx, minTextWidth),
                 Math.max(minTextWidth, 1 - textDrag.startX),
               );
-        const height =
+        let height =
           textDrag.mode === 'resize-x'
             ? textDrag.startHeight
             : Math.min(
                 Math.max(textDrag.startHeight + dy, minTextHeight),
                 Math.max(minTextHeight, 1 - textDrag.startY),
               );
+        const guides: SnapGuide[] = [];
+        if (textDrag.mode !== 'resize-y') {
+          const snapped = snapEdge(
+            (textDrag.startX + width) * pageWidth,
+            targets.x,
+            snapThresholdMm,
+            'x',
+          );
+          width = Math.min(
+            Math.max(snapped.value / pageWidth - textDrag.startX, minTextWidth),
+            Math.max(minTextWidth, 1 - textDrag.startX),
+          );
+          if (snapped.guide) guides.push(snapped.guide);
+        }
+        if (textDrag.mode !== 'resize-x') {
+          const snapped = snapEdge(
+            (textDrag.startY + height) * pageHeight,
+            targets.y,
+            snapThresholdMm,
+            'y',
+          );
+          height = Math.min(
+            Math.max(snapped.value / pageHeight - textDrag.startY, minTextHeight),
+            Math.max(minTextHeight, 1 - textDrag.startY),
+          );
+          if (snapped.guide) guides.push(snapped.guide);
+        }
         setTextDrag({
           ...textDrag,
           currentX: textDrag.startX,
           currentY: textDrag.startY,
           widthMm: width * pageWidth,
           heightMm: height * pageHeight,
-          guides: [],
+          guides,
         });
         return;
       }
@@ -527,7 +555,9 @@ export function PageCanvas({
                     viewBox={`${crop.x * transformed.width} ${crop.y * transformed.height} ${
                       crop.width * transformed.width
                     } ${crop.height * transformed.height}`}
-                    preserveAspectRatio="xMidYMid slice"
+                    preserveAspectRatio={
+                      frame.fit === 'contain' ? 'xMidYMid meet' : 'xMidYMid slice'
+                    }
                     overflow="hidden"
                     pointerEvents="none"
                   >
@@ -550,7 +580,7 @@ export function PageCanvas({
                 y={photoY}
                 width={photoWidth}
                 height={photoHeight}
-                preserveAspectRatio="xMidYMid slice"
+                preserveAspectRatio={frame.fit === 'contain' ? 'xMidYMid meet' : 'xMidYMid slice'}
                 clipPath={`url(#${clipId})`}
                 pointerEvents="none"
               />

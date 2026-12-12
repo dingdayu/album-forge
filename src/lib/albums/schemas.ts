@@ -106,6 +106,7 @@ export const frameInputSchema = z
     photoWidthMm: millimetresSchema.nullable().optional(),
     photoHeightMm: millimetresSchema.nullable().optional(),
     paddingMm: paddingSchema.optional(),
+    fit: z.enum(['cover', 'contain']).optional(),
     border: z.unknown().nullable().optional(),
     background: z.unknown().nullable().optional(),
     recipe: editRecipeV1Schema.nullable().optional(),
