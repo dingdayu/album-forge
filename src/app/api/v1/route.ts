@@ -34,6 +34,7 @@ export const GET = apiRoute(async () => ({
     '/api/v1/templates',
     '/api/v1/templates/<slug>',
     '/api/v1/ai/status',
+    '/api/v1/ai/settings',
     '/api/v1/ai/test',
   ],
 }));

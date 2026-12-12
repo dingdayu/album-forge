@@ -2,7 +2,7 @@ import 'server-only';
 
 import sharp from 'sharp';
 
-import { env } from '@/lib/config/env';
+import { getAiConfig } from '@/lib/ai/settings';
 import { getStorage } from '@/lib/storage';
 import { AppError, NotFoundError, errorMessage, sanitizeErrorMessage } from '@/lib/errors';
 import { getVideo } from './service';
@@ -267,7 +267,7 @@ export async function runVideoAnalysis(id: string, signal: AbortSignal): Promise
       assertNotAborted(signal);
       let rankedCandidates = candidates;
       let aiRanking: VideoAnalysisResult['aiRanking'] = null;
-      if (env.VIDEO_AI_RANKING && env.aiConfigured) {
+      if (getAiConfig().videoRanking && getAiConfig().configured) {
         await setStage(id, 'ai', 92);
         const ranked = await rankVideoCandidates({ candidates, previews, signal });
         rankedCandidates = ranked.candidates;

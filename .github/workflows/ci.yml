@@ -81,6 +81,7 @@ jobs:
             'album_pages',
             'album_project_assets',
             'album_projects',
+            'app_settings',
             'export_jobs',
             'layout_templates',
             'photo_assets',

@@ -26,7 +26,7 @@ path.
       logging; shared API types without server imports.
 - [x] Validated environment configuration (`zod`) with safe defaults, JSON
       filesystem roots, duplicate-id rejection and S3/AI cross-field checks.
-- [x] PostgreSQL schema with **11 tables**, foreign keys, unique indexes and
+- [x] PostgreSQL schema with **12 tables**, foreign keys, unique indexes and
       `CHECK` constraints; Drizzle migrations `0000_overjoyed_diamondback` + `0001_rainy_bulldozer` (frame bounds).
 - [x] Migration runner (`scripts/migrate.mjs`); the app process never issues
       implicit DDL.

@@ -1,7 +1,7 @@
 import { generateText } from 'ai';
 
 import { textModel } from '@/lib/ai/provider';
-import { env } from '@/lib/config/env';
+import { getAiConfig } from '@/lib/ai/settings';
 import { AppError, sanitizeErrorMessage } from '@/lib/errors';
 import { apiRoute } from '@/lib/http/api-route';
 
@@ -13,7 +13,8 @@ export const dynamic = 'force-dynamic';
  * text model so it does not consume vision tokens.
  */
 export const POST = apiRoute(async () => {
-  if (!env.aiConfigured || !env.AI_TEXT_MODEL) {
+  const config = getAiConfig();
+  if (!config.configured || !config.textModel) {
     throw new AppError(503, 'ai_not_configured', 'AI text model is not configured');
   }
 
@@ -24,7 +25,7 @@ export const POST = apiRoute(async () => {
       maxOutputTokens: 8,
       temperature: 0,
     });
-    return { ok: true, text: result.text.trim(), model: env.AI_TEXT_MODEL };
+    return { ok: true, text: result.text.trim(), model: config.textModel };
   } catch (error) {
     throw new AppError(502, 'ai_request_failed', 'the AI gateway did not answer', {
       reason: sanitizeErrorMessage(error),

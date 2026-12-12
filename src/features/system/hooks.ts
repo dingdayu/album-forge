@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { systemApi } from './api';
+import { systemApi, type UpdateAiSettingsInput } from './api';
 
 export function useSystemInfo() {
   return useQuery({
@@ -17,6 +17,29 @@ export function useReadiness() {
     refetchInterval: 30_000,
     retry: false,
   });
+}
+
+export function useAiSettings() {
+  return useQuery({
+    queryKey: ['system', 'ai-settings'],
+    queryFn: ({ signal }) => systemApi.getAiSettings(signal),
+    staleTime: 0,
+  });
+}
+
+export function useUpdateAiSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: UpdateAiSettingsInput) => systemApi.updateAiSettings(input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['system', 'ai-settings'] });
+      void queryClient.invalidateQueries({ queryKey: ['system', 'info'] });
+    },
+  });
+}
+
+export function useTestAi() {
+  return useMutation({ mutationFn: () => systemApi.testAi() });
 }
 
 export function useSystemStatus() {

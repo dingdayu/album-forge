@@ -14,6 +14,7 @@ import { LanguagePreference } from '@/components/language-preference';
 import { PageFrame } from '@/components/page-frame';
 import { PageHeader } from '@/components/page-header';
 import { StudioIcon } from '@/components/studio-icon';
+import { AiSettingsForm } from '@/features/system/ai-settings-form';
 import { ThemePreference } from '@/components/theme-preference';
 import { getServerI18n } from '@/lib/i18n/server';
 import { getSystemInfo } from '@/lib/system/info';
@@ -183,6 +184,7 @@ export default async function SettingsPage() {
             <Text type="supporting" color="secondary">
               {t('settings.ai.note')}
             </Text>
+            <AiSettingsForm />
           </VStack>
         </Card>
 

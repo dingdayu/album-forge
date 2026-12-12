@@ -78,6 +78,27 @@ export interface AiStatus {
   mastraAgents: string[];
 }
 
+export interface AiSettingsView {
+  provider: 'openai-compatible';
+  baseUrl: string;
+  hasApiKey: boolean;
+  visionModel: string;
+  textModel: string;
+  timeoutSeconds: number;
+  maxConcurrency: number;
+  maxRetries: number;
+  supportsStructuredOutputs: boolean;
+  imageMaxDimension: number;
+  videoRanking: boolean;
+  videoMaxFrames: number;
+  configured: boolean;
+  source: 'database' | 'environment';
+}
+
+export interface AiSettingsResponse {
+  settings: AiSettingsView;
+}
+
 export interface SystemInfoResponse {
   name: string;
   version: string;

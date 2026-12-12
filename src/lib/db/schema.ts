@@ -581,6 +581,13 @@ export const exportJobs = pgTable(
   ],
 );
 
+/** Durable key/value settings edited from the web UI (e.g. AI gateway). */
+export const appSettings = pgTable('app_settings', {
+  key: text('key').primaryKey(),
+  value: jsonObject('value'),
+  ...timestamps(),
+});
+
 export type AlbumProject = typeof albumProjects.$inferSelect;
 export type AlbumPage = typeof albumPages.$inferSelect;
 export type PhotoAsset = typeof photoAssets.$inferSelect;
@@ -591,3 +598,4 @@ export type LayoutTemplate = typeof layoutTemplates.$inferSelect;
 export type TextElement = typeof textElements.$inferSelect;
 export type AiAnalysis = typeof aiAnalyses.$inferSelect;
 export type ExportJob = typeof exportJobs.$inferSelect;
+export type AppSetting = typeof appSettings.$inferSelect;

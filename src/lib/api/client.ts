@@ -110,6 +110,22 @@ export function apiPostJson<T>(
   );
 }
 
+export function apiPutJson<T>(
+  path: string,
+  body: unknown,
+  options: RequestOptions = {},
+): Promise<T> {
+  return execute<T>(
+    path,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+    options,
+  );
+}
+
 export function apiPatchJson<T>(
   path: string,
   body: unknown,

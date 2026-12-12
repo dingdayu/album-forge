@@ -4,6 +4,7 @@ import { generateObject, type ImagePart, type TextPart } from 'ai';
 import { z } from 'zod';
 
 import { visionModel } from '@/lib/ai/provider';
+import { getAiConfig } from '@/lib/ai/settings';
 import { env } from '@/lib/config/env';
 import { AppError, sanitizeErrorMessage } from '@/lib/errors';
 import { logger } from '@/lib/logger';
@@ -309,7 +310,7 @@ export class ImageVlmVideoProvider implements VideoUnderstandingProvider {
   readonly kind = 'image-vlm' as const;
   readonly model: string;
 
-  constructor(model: string = env.AI_VISION_MODEL ?? 'unknown') {
+  constructor(model: string = getAiConfig().visionModel || 'unknown') {
     this.model = model;
   }
 
@@ -342,6 +343,7 @@ export class ImageVlmVideoProvider implements VideoUnderstandingProvider {
       content.push({ type: 'image', image: preview, mediaType: 'image/jpeg' });
     }
 
+    const config = getAiConfig();
     const result = await withTimeout(
       generateObject({
         model: visionModel(),
@@ -349,10 +351,10 @@ export class ImageVlmVideoProvider implements VideoUnderstandingProvider {
         schemaName: 'VideoCandidateRanking',
         schemaDescription: 'Advisory semantic ranking of video candidate frames.',
         messages: [{ role: 'user', content }],
-        maxRetries: env.AI_MAX_RETRIES,
+        maxRetries: config.maxRetries,
         abortSignal: input.signal,
       }),
-      env.AI_TIMEOUT_SECONDS * 1000,
+      config.timeoutSeconds * 1000,
     );
 
     return toRankingResponse(result.object);
@@ -360,9 +362,10 @@ export class ImageVlmVideoProvider implements VideoUnderstandingProvider {
 }
 
 export function currentVideoUnderstandingConfig(): VideoUnderstandingProviderConfig {
+  const config = getAiConfig();
   return {
-    aiConfigured: env.aiConfigured,
-    enabled: env.VIDEO_AI_RANKING,
+    aiConfigured: config.configured,
+    enabled: config.videoRanking,
     nativeModel: env.VIDEO_AI_NATIVE_MODEL,
   };
 }

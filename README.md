@@ -34,7 +34,7 @@ capability detection. AI analysis is wired through the Vercel AI SDK and Mastra.
 | Smart Enhance     | Scene classification, recommended look/crop, editor suggestions, batch review                                                                                                                                                |
 | Print export      | Validation, 300 DPI JPEG/PDF, sRGB/CMYK, vector text, crop marks, PDF boxes, background jobs, individual 4-inch/4R JPG ZIP (sync or background)                                                                              |
 | Edit pipeline     | 2560 px proxy, `EditRecipeV1`, WebGL2 preview, frame recipes, proof + ΔE00                                                                                                                                                   |
-| Database          | PostgreSQL 17, Drizzle schema, **11 tables**, five reviewed migrations                                                                                                                                                       |
+| Database          | PostgreSQL 17, Drizzle schema, **12 tables**, six reviewed migrations                                                                                                                                                        |
 | Storage           | Local disk and S3-compatible (RustFS/MinIO/AWS) behind one interface                                                                                                                                                         |
 | Fonts             | Smiley Sans, Ma Shan Zheng, LXGW WenKai — SIL OFL 1.1; bundled and installed in Docker                                                                                                                                       |
 | Photo roots       | Read-only, allow-listed roots; traversal and symlink escape blocked                                                                                                                                                          |
@@ -49,8 +49,7 @@ capability detection. AI analysis is wired through the Vercel AI SDK and Mastra.
 
 Phase status: [roadmap.md](./docs/roadmap.md). Phase 1 details:
 [phase-1-report.md](./docs/phase-1-report.md). Current capability audit:
-[capability-report.md](./docs/capability-report.md). AI/VLM setup:
-[ai-setup.md](./docs/ai-setup.md). GPU acceleration is optional: `GPU_BACKEND=auto`
+[capability-report.md](./docs/capability-report.md). AI/VLM setup: [ai-setup.md](./docs/ai-setup.md). GPU acceleration is optional: `GPU_BACKEND=auto`
 probes CUDA/ROCm/OpenVINO/CoreML/DirectML and falls back to CPU.
 
 ## Tech stack
@@ -336,7 +335,7 @@ across the selection or the whole page. The template library also includes an ex
 | Document                                                                                 | Contents                                                                            |
 | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | [docs/architecture.md](./docs/architecture.md)                                           | Modular monolith, module map, request flow, storage, AI boundary, deployment        |
-| [docs/data-model.md](./docs/data-model.md)                                               | ER diagram, all 11 tables, invariants, units, revisions, migrations                 |
+| [docs/data-model.md](./docs/data-model.md)                                               | ER diagram, all 12 tables, invariants, units, revisions, migrations                 |
 | [docs/print-spec.md](./docs/print-spec.md)                                               | mm/DPI/bleed/safe, normalized frames, TemplateDefinition v1, crop order, pixel math |
 | [docs/decisions.md](./docs/decisions.md)                                                 | ADR-1 … ADR-17 with alternatives and consequences                                   |
 | [docs/roadmap.md](./docs/roadmap.md)                                                     | Phases 1–6, checklists, acceptance criteria, risks                                  |

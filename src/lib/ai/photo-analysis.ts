@@ -7,7 +7,7 @@ import { and, eq } from 'drizzle-orm';
 import { renderAiInput } from '@/lib/assets/image';
 import { findAssetById, getAssetStorageKeys } from '@/lib/assets/repository';
 import { photoAnalysisSchema, type PhotoAnalysis } from '@/lib/ai/schemas';
-import { env } from '@/lib/config/env';
+import { getAiConfig } from '@/lib/ai/settings';
 import { db } from '@/lib/db/client';
 import { aiAnalyses } from '@/lib/db/schema';
 import { AppError, NotFoundError, errorMessage, sanitizeErrorMessage } from '@/lib/errors';
@@ -41,13 +41,14 @@ async function withTimeout<T>(work: Promise<T>, timeoutMs: number): Promise<T> {
 }
 
 async function generateAnalysis(bytes: Uint8Array, mimeType: string): Promise<PhotoAnalysis> {
-  const model = env.AI_VISION_MODEL as string;
-  const input = await renderAiInput(bytes, env.AI_IMAGE_MAX_DIMENSION);
+  const config = getAiConfig();
+  const model = config.visionModel;
+  const input = await renderAiInput(bytes, config.imageMaxDimension);
   const dataUrl = `data:image/jpeg;base64,${Buffer.from(input).toString('base64')}`;
   const agent = getMastra().getAgentById(PHOTO_ANALYST_ID);
 
   let lastError: unknown;
-  for (let attempt = 0; attempt <= env.AI_MAX_RETRIES; attempt += 1) {
+  for (let attempt = 0; attempt <= config.maxRetries; attempt += 1) {
     try {
       const response = await withTimeout(
         agent.generate(
@@ -70,7 +71,7 @@ async function generateAnalysis(bytes: Uint8Array, mimeType: string): Promise<Ph
             },
           },
         ),
-        env.AI_TIMEOUT_SECONDS * 1000,
+        config.timeoutSeconds * 1000,
       );
 
       const parsed = photoAnalysisSchema.safeParse(response.object);
@@ -112,7 +113,8 @@ async function generateAnalysis(bytes: Uint8Array, mimeType: string): Promise<Ph
  * The crop remains a recommendation; nothing is applied to the transform graph.
  */
 export async function analyzePhotoAsset(assetId: string): Promise<PhotoAnalysisResult> {
-  if (!env.aiConfigured) {
+  const config = getAiConfig();
+  if (!config.configured) {
     throw new AppError(503, 'ai_not_configured', 'the AI gateway is not configured');
   }
 
@@ -125,8 +127,8 @@ export async function analyzePhotoAsset(assetId: string): Promise<PhotoAnalysisR
     throw new NotFoundError('photograph not found', { assetId });
   }
 
-  const model = env.AI_VISION_MODEL as string;
-  const provider = env.AI_PROVIDER;
+  const model = config.visionModel;
+  const provider = config.provider;
   const inputHash = createHash('sha256')
     .update(
       [
@@ -134,7 +136,7 @@ export async function analyzePhotoAsset(assetId: string): Promise<PhotoAnalysisR
         PROMPT_VERSION,
         provider,
         model,
-        String(env.AI_IMAGE_MAX_DIMENSION),
+        String(config.imageMaxDimension),
       ].join(':'),
     )
     .digest('hex');
@@ -187,7 +189,7 @@ export async function analyzePhotoAsset(assetId: string): Promise<PhotoAnalysisR
         confidence: analysis.confidence,
         providerMetadata: {
           promptVersion: PROMPT_VERSION,
-          imageMaxDimension: env.AI_IMAGE_MAX_DIMENSION,
+          imageMaxDimension: config.imageMaxDimension,
         },
         completedAt: new Date(),
       })

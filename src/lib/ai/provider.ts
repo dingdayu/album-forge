@@ -2,10 +2,12 @@ import 'server-only';
 
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 
-import { env } from '@/lib/config/env';
 import { AppError } from '@/lib/errors';
 
+import { getAiConfig } from './settings';
+
 let provider: ReturnType<typeof createOpenAICompatible> | undefined;
+let providerKey = '';
 
 /**
  * LiteLLM is addressed through the OpenAI-compatible provider. The base URL
@@ -13,32 +15,45 @@ let provider: ReturnType<typeof createOpenAICompatible> | undefined;
  * until a model is actually used.
  */
 export function getAiProvider() {
-  if (!env.aiConfigured) {
+  const config = getAiConfig();
+  if (!config.configured) {
     throw new AppError(503, 'ai_not_configured', 'the AI gateway is not configured', {
-      required: ['AI_BASE_URL', 'AI_API_KEY', 'AI_VISION_MODEL'],
+      required: ['baseUrl', 'apiKey', 'visionModel'],
     });
   }
 
-  provider ??= createOpenAICompatible({
-    name: 'litellm',
-    baseURL: env.AI_BASE_URL as string,
-    apiKey: (env.AI_API_KEY || env.LITELLM_API_KEY) as string,
-    supportsStructuredOutputs: env.AI_SUPPORTS_STRUCTURED_OUTPUTS,
-    includeUsage: true,
-  });
+  const nextKey = `${config.baseUrl}\u0000${config.apiKey}\u0000${config.supportsStructuredOutputs}`;
+  if (!provider || providerKey !== nextKey) {
+    provider = createOpenAICompatible({
+      name: 'litellm',
+      baseURL: config.baseUrl,
+      apiKey: config.apiKey,
+      supportsStructuredOutputs: config.supportsStructuredOutputs,
+      includeUsage: true,
+    });
+    providerKey = nextKey;
+  }
   return provider;
 }
 
+/** Drop the cached SDK client after settings change. */
+export function resetAiProvider(): void {
+  provider = undefined;
+  providerKey = '';
+}
+
 export function visionModel() {
-  if (!env.AI_VISION_MODEL) {
-    throw new AppError(503, 'ai_not_configured', 'AI_VISION_MODEL is not configured');
+  const config = getAiConfig();
+  if (!config.visionModel) {
+    throw new AppError(503, 'ai_not_configured', 'the vision model is not configured');
   }
-  return getAiProvider()(env.AI_VISION_MODEL);
+  return getAiProvider()(config.visionModel);
 }
 
 export function textModel() {
-  if (!env.AI_TEXT_MODEL) {
-    throw new AppError(503, 'ai_not_configured', 'AI_TEXT_MODEL is not configured');
+  const config = getAiConfig();
+  if (!config.textModel) {
+    throw new AppError(503, 'ai_not_configured', 'the text model is not configured');
   }
-  return getAiProvider()(env.AI_TEXT_MODEL);
+  return getAiProvider()(config.textModel);
 }

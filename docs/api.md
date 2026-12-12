@@ -715,6 +715,21 @@ Results are cached by asset checksum + prompt version + model in
 normalized to the original; invalid output is rejected with `502
 ai_invalid_output`. The crop is advisory and is never applied automatically.
 
+### `GET/PUT /api/v1/ai/settings`
+
+Read or update the web-managed AI gateway configuration. `GET` returns the
+public values plus `hasApiKey`; the key itself is never returned. `PUT` accepts
+the fields shown in Settings and writes them to `app_settings`; stored values
+override the corresponding `AI_*` environment defaults. The route also accepts
+`{ "apiKey": "…" }` (write-only) and `{ "clearApiKey": true }`.
+
+```bash
+curl -s http://localhost:3000/api/v1/ai/settings | jq
+curl -s -X PUT http://localhost:3000/api/v1/ai/settings \
+  -H 'Content-Type: application/json' \
+  -d '{"baseUrl":"http://litellm.example.com:4000/v1","visionModel":"GLM-5.3-Flash","textModel":"GLM-5.3-Flash"}'
+```
+
 ### `GET /api/v1/ai/status`
 
 Safe configuration summary: `configured`, provider, gateway **host only**,

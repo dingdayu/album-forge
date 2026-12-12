@@ -132,7 +132,7 @@ resampling, not a compliance claim.
 
 | Capability                                 | Status      | Evidence                                           |
 | ------------------------------------------ | ----------- | -------------------------------------------------- |
-| PostgreSQL schema (11 tables) + migrations | Implemented | `src/lib/db/schema.ts`, `drizzle/**`               |
+| PostgreSQL schema (12 tables) + migrations | Implemented | `src/lib/db/schema.ts`, `drizzle/**`               |
 | Local + S3 storage                         | Implemented | `src/lib/storage/**`                               |
 | Health/readiness/version/info              | Implemented | `/api/v1/health/**`, `/api/v1/system/**`           |
 | Structured logs + request ids              | Implemented | `src/lib/logger.ts`, `api-route.ts`                |

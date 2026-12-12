@@ -22,4 +22,8 @@ export function getMastra(): Mastra {
   return mastra;
 }
 
+export function resetMastra(): void {
+  mastra = undefined;
+}
+
 export const MASTRA_AGENT_IDS = [PHOTO_ANALYST_ID] as const;

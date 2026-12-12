@@ -1,7 +1,9 @@
 # Data Model
 
 The schema is defined in `src/lib/db/schema.ts` and materialised by the reviewed
-SQL migrations `drizzle/0000_overjoyed_diamondback.sql`, `drizzle/0001_rainy_bulldozer.sql`, `drizzle/0002_volatile_outlaw_kid.sql`, and `drizzle/0003_frame_recipe.sql`. They contain **11 tables**
+SQL migrations `drizzle/0000_overjoyed_diamondback.sql`, `drizzle/0001_rainy_bulldozer.sql`, `drizzle/0002_volatile_outlaw_kid.sql`, `drizzle/0003_frame_recipe.sql`,
+`drizzle/0004_video_assets.sql`, and `drizzle/0005_app_settings.sql`. They
+contain **12 tables**
 covering templates, projects, pages, assets, selections, metadata,
 transformations, frames, text, AI analyses and export jobs.
 
@@ -374,6 +376,19 @@ Persistent print-export work item.
 | `error`                                   | Failure detail                                          |
 | `started_at`, `completed_at`              | Execution window                                        |
 
+### `app_settings`
+
+Durable key/value JSON settings edited from the web UI. The AI gateway uses the
+`ai` key; values stored here override the corresponding `AI_*` environment
+defaults. The API key is stored but never returned by the API.
+
+| Field        | Notes                        |
+| ------------ | ---------------------------- |
+| `key`        | Primary key (currently `ai`) |
+| `value`      | JSON document                |
+| `created_at` | Creation timestamp           |
+| `updated_at` | Last update timestamp        |
+
 ## 3. Invariants
 
 1. **One project → ordered pages.** `(project_id, position)` is unique; deleting
@@ -528,7 +543,9 @@ Take a backup before destructive DDL. Adding an enum value means editing the
 TypeScript constant list **and** generating a migration that replaces the
 `CHECK` constraint.
 
-Current state: migrations `0000_overjoyed_diamondback`, `0001_rainy_bulldozer`, `0002_volatile_outlaw_kid` and `0003_frame_recipe` define all 11 tables,
+Current state: migrations `0000_overjoyed_diamondback`, `0001_rainy_bulldozer`,
+`0002_volatile_outlaw_kid`, `0003_frame_recipe`, `0004_video_assets` and
+`0005_app_settings` define all 12 tables,
 foreign keys, indexes and `CHECK` constraints.
 
 ## 9. Metadata conventions

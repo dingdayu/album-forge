@@ -16,6 +16,7 @@ const CORE_TABLES = [
   schema.textElements,
   schema.aiAnalyses,
   schema.exportJobs,
+  schema.appSettings,
 ];
 
 describe('database schema', () => {
@@ -33,6 +34,7 @@ describe('database schema', () => {
         'text_elements',
         'ai_analyses',
         'export_jobs',
+        'app_settings',
       ].toSorted(),
     );
   });

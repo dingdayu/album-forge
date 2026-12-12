@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import os from 'node:os';
 
+import { getAiConfig } from '@/lib/ai/settings';
 import { env } from '@/lib/config/env';
 
 /**
@@ -339,9 +340,9 @@ async function detectSystemCapabilities(): Promise<SystemCapabilities> {
     selection: { ...selected, notes: [...detectionNotes, ...selected.notes] },
     worker: getWorkerCapabilities(),
     ai: {
-      configured: env.aiConfigured,
-      visionModel: env.AI_VISION_MODEL ?? null,
-      textModel: env.AI_TEXT_MODEL ?? null,
+      configured: getAiConfig().configured,
+      visionModel: getAiConfig().visionModel || null,
+      textModel: getAiConfig().textModel || null,
     },
     generatedAt: new Date().toISOString(),
   };
@@ -652,9 +653,9 @@ function buildFallbackCapabilities(): SystemCapabilities {
     },
     worker: getWorkerCapabilities(),
     ai: {
-      configured: env.aiConfigured,
-      visionModel: env.AI_VISION_MODEL ?? null,
-      textModel: env.AI_TEXT_MODEL ?? null,
+      configured: getAiConfig().configured,
+      visionModel: getAiConfig().visionModel || null,
+      textModel: getAiConfig().textModel || null,
     },
     generatedAt: new Date().toISOString(),
   };

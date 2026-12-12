@@ -2,9 +2,9 @@ import 'server-only';
 
 import { Agent } from '@mastra/core/agent';
 
-import { env } from '@/lib/config/env';
 import { AppError } from '@/lib/errors';
 import { visionModel } from '@/lib/ai/provider';
+import { getAiConfig } from '@/lib/ai/settings';
 
 export const PHOTO_ANALYST_ID = 'photo-analyst';
 
@@ -25,7 +25,7 @@ Rules:
 - Be concise and concrete in "reason".`;
 
 export function createPhotoAnalystAgent(): Agent {
-  if (!env.aiConfigured) {
+  if (!getAiConfig().configured) {
     throw new AppError(503, 'ai_not_configured', 'the AI gateway is not configured');
   }
 

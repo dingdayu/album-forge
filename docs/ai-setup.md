@@ -79,6 +79,28 @@ Restart the app after changing these values. `GET /api/v1/ai/status` reports
 `configured`, the gateway **host only**, model IDs, and whether structured
 outputs are enabled.
 
+### Configure from the web UI
+
+`Settings → AI gateway` exposes the same values through a form. Saving writes a
+single row (`ai`) to `app_settings` and applies the new configuration to the
+running process immediately:
+
+- `PUT /api/v1/ai/settings` stores base URL, models, limits and (optionally) the
+  API key; an omitted/blank key keeps the saved key.
+- `GET /api/v1/ai/settings` returns the public values and `hasApiKey`; it never
+  returns the key.
+- The stored values override the matching `AI_*` environment defaults. If a
+  field is left blank, the environment value remains the fallback.
+- The API key is stored in PostgreSQL plaintext for this self-hosted app. Treat
+  database access as secret access; use environment-only configuration if that
+  is not acceptable.
+- The form applies to the current process. Multi-instance deployments should
+  restart the other instances (or call the settings endpoint on each) after a
+  change.
+
+The Settings page also has a “Test saved text model” action, which calls
+`POST /api/v1/ai/test` against the saved configuration.
+
 ### Verified KNY LiteLLM deployment
 
 The LAN gateway at `http://litellm.example.com:4000/v1` was verified with:
