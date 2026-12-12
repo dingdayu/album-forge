@@ -48,6 +48,7 @@ const MAX_PDF_DPI = 300;
 const MAX_PHOTO_DPI = 600;
 const DEFAULT_RETENTION_DAYS = 7;
 const DEFAULT_PROGRESS_THROTTLE_MS = 1000;
+const DEFAULT_STALE_AFTER_MS = 15 * 60 * 1000;
 const MAX_ERROR_LENGTH = 2000;
 
 export interface ExportRenderOptions {
@@ -89,6 +90,8 @@ export interface ExportJobManagerDeps {
   retentionDays?: number;
   /** Minimum interval between progress writes; `0` writes every change (tests). */
   progressThrottleMs?: number;
+  /** Fail a running job with no heartbeat after this many milliseconds. */
+  staleAfterMs?: number;
 }
 
 export interface ExportJobArtifact {
@@ -108,6 +111,8 @@ export interface ExportJobManager {
   cancelExportJob(jobId: string): Promise<ExportJobSummary>;
   retryExportJob(jobId: string): Promise<ExportJobSummary>;
   cleanupExpiredExportJobs(): Promise<number>;
+  /** Fail running jobs whose worker stopped sending heartbeats. */
+  recoverStaleJobs(): Promise<number>;
   getExportJobArtifact(jobId: string): Promise<ExportJobArtifact | null>;
   /** Resolves when the in-process worker for a job reaches a terminal state. */
   waitForJob(jobId: string): Promise<void>;
@@ -187,6 +192,7 @@ class ExportJobManagerImpl implements ExportJobManager {
   private readonly createId: () => string;
   private readonly retentionDays: number;
   private readonly progressThrottleMs: number;
+  private readonly staleAfterMs: number;
 
   private readonly controllers = new Map<string, AbortController>();
   private readonly completions = new Map<string, Promise<void>>();
@@ -202,6 +208,7 @@ class ExportJobManagerImpl implements ExportJobManager {
     this.createId = deps.createId ?? (() => randomUUID());
     this.retentionDays = deps.retentionDays ?? DEFAULT_RETENTION_DAYS;
     this.progressThrottleMs = deps.progressThrottleMs ?? DEFAULT_PROGRESS_THROTTLE_MS;
+    this.staleAfterMs = deps.staleAfterMs ?? DEFAULT_STALE_AFTER_MS;
   }
 
   async createExportJob(albumId: string, input: CreateExportJobInput): Promise<ExportJobSummary> {
@@ -289,6 +296,17 @@ class ExportJobManagerImpl implements ExportJobManager {
 
     this.start(updated);
     return toSummary(updated);
+  }
+
+  async recoverStaleJobs(): Promise<number> {
+    const now = this.now();
+    const cutoff = new Date(now.getTime() - this.staleAfterMs);
+    const rows = await this.repository.recoverStale(
+      cutoff,
+      now,
+      'export worker stopped responding; retry the job',
+    );
+    return rows.length;
   }
 
   async cleanupExpiredExportJobs(): Promise<number> {
@@ -500,6 +518,7 @@ let workerTicking = false;
 export function startExportWorkerLoop(intervalMs = 2_000): void {
   if (workerTimer) return;
   const manager = getExportJobManager();
+  void manager.recoverStaleJobs().catch(() => undefined);
   const tick = (): void => {
     if (workerTicking) return;
     workerTicking = true;
@@ -544,6 +563,7 @@ function createDefaultExportJobManager(): ExportJobManager {
     storage: getStorage(),
     getAlbum,
     retentionDays: env.EXPORT_RETENTION_DAYS,
+    staleAfterMs: env.EXPORT_STALE_MINUTES * 60 * 1000,
   });
 }
 
@@ -582,6 +602,10 @@ export function cancelExportJob(jobId: string): Promise<ExportJobSummary> {
 
 export function retryExportJob(jobId: string): Promise<ExportJobSummary> {
   return getExportJobManager().retryExportJob(jobId);
+}
+
+export function recoverStaleExportJobs(): Promise<number> {
+  return getExportJobManager().recoverStaleJobs();
 }
 
 export function cleanupExpiredExportJobs(): Promise<number> {

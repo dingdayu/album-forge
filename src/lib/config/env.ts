@@ -55,6 +55,7 @@ const envSchema = z
 
     /** Retain completed export artefacts for this many days. */
     EXPORT_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(7),
+    EXPORT_STALE_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
 
     STORAGE_BACKEND: z.enum(['local', 's3']).default('local'),
     STORAGE_LOCAL_ROOT: z.string().min(1).default('./data/storage'),

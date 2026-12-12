@@ -115,6 +115,19 @@ class MemoryRepository implements ExportJobRepository {
     return cloneRow(row);
   }
 
+  async recoverStale(cutoff: Date, now: Date, error: string): Promise<ExportJob[]> {
+    const recovered: ExportJob[] = [];
+    for (const row of this.rows.values()) {
+      if (row.status !== 'running' || row.updatedAt.getTime() >= cutoff.getTime()) continue;
+      row.status = 'failed';
+      row.error = error;
+      row.completedAt = now;
+      row.updatedAt = now;
+      recovered.push(cloneRow(row));
+    }
+    return recovered;
+  }
+
   async deleteExpired(cutoff: Date): Promise<ExportJob[]> {
     const deleted: ExportJob[] = [];
     for (const row of this.rows.values()) {
@@ -264,6 +277,21 @@ describe('export job manager', () => {
     expect(repository.progressUpdates.map((update) => update.progress)).toEqual(
       expect.arrayContaining([10, 55, 100]),
     );
+  });
+
+  it('recovers running jobs whose worker stopped heartbeating', async () => {
+    const { manager, repository, setNow } = harness();
+    const stale = makeRow({
+      id: 'stale-1',
+      status: 'running',
+      startedAt: new Date('2026-01-15T00:00:00.000Z'),
+      updatedAt: new Date('2026-01-15T00:00:00.000Z'),
+    });
+    repository.rows.set(stale.id, stale);
+    setNow(new Date('2026-01-15T00:20:00.000Z'));
+
+    expect(await manager.recoverStaleJobs()).toBe(1);
+    expect((await manager.getExportJob(stale.id)).status).toBe('failed');
   });
 
   it('stores a photo ZIP job with its own settings and mime type', async () => {

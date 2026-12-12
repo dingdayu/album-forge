@@ -68,6 +68,11 @@ export interface ExportJobRepository {
    */
   claimNext(now: Date): Promise<ExportJob | null>;
   /**
+   * Mark `running` rows whose last heartbeat is older than `cutoff` as failed.
+   * Returns the recovered rows so the UI can surface them as retryable.
+   */
+  recoverStale(cutoff: Date, now: Date, error: string): Promise<ExportJob[]>;
+  /**
    * Delete terminal rows whose retention age (`completedAt`, falling back to
    * `createdAt`) is older than `cutoff` and return the removed rows so the
    * caller can delete their output objects.
@@ -280,6 +285,14 @@ export function createExportJobRepository(): ExportJobRepository {
         .where(eq(exportJobs.id, id))
         .returning();
       return row ?? null;
+    },
+
+    async recoverStale(cutoff, now, error) {
+      return db
+        .update(exportJobs)
+        .set({ status: 'failed', error, completedAt: now, updatedAt: now })
+        .where(and(eq(exportJobs.status, 'running'), sql`${exportJobs.updatedAt} < ${cutoff}`))
+        .returning();
     },
 
     async deleteExpired(cutoff) {
