@@ -31,6 +31,7 @@ export const GET = apiRoute(async () => ({
     '/api/v1/albums/<id>/pages/<pageId>',
     '/api/v1/albums/<id>/export',
     '/api/v1/albums/<id>/photos/export',
+    '/api/v1/albums/<id>/preflight',
     '/api/v1/templates',
     '/api/v1/templates/<slug>',
     '/api/v1/ai/status',
