@@ -4,6 +4,7 @@ import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { HStack } from '@astryxdesign/core/HStack';
+import { Layout, LayoutContent, LayoutFooter } from '@astryxdesign/core/Layout';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
@@ -188,116 +189,128 @@ export function CreateAlbumDialog({
       padding={4}
       purpose="form"
     >
-      <VStack gap={4}>
-        <DialogHeader
-          title={t('albums.create.title')}
-          subtitle={t('albums.create.subtitle')}
-          onOpenChange={onOpenChange}
-        />
-
-        {formError && (
-          <Banner
-            status="error"
-            title={t('albums.create.errorTitle')}
-            description={formError}
-            isDismissable
-            onDismiss={() => setFormError(null)}
+      <Layout
+        header={
+          <DialogHeader
+            title={t('albums.create.title')}
+            subtitle={t('albums.create.subtitle')}
+            onOpenChange={onOpenChange}
           />
-        )}
+        }
+        content={
+          <LayoutContent>
+            <VStack gap={4}>
+              {formError && (
+                <Banner
+                  status="error"
+                  title={t('albums.create.errorTitle')}
+                  description={formError}
+                  isDismissable
+                  onDismiss={() => setFormError(null)}
+                />
+              )}
 
-        <TextInput
-          label={t('albums.create.name.label')}
-          value={name}
-          onChange={(value) => {
-            setName(value.slice(0, MAX_NAME_LENGTH));
-            setHasNameError(false);
-            setFormError(null);
-          }}
-          placeholder={t('albums.create.name.placeholder')}
-          description={t('albums.create.name.counter', { count: name.length })}
-          status={
-            hasNameError ? { type: 'error', message: t('albums.create.name.required') } : undefined
-          }
-          isRequired
-          hasAutoFocus
-          onEnter={() => void handleSubmit()}
-        />
-
-        <Selector
-          label={t('albums.create.preset.label')}
-          options={PAGE_PRESETS.map((option) => ({
-            value: option.id,
-            label: t(option.labelKey),
-          }))}
-          value={presetId}
-          onChange={(value) => {
-            if (value) setPresetId(value);
-          }}
-        />
-
-        <Selector
-          label={t('albums.create.template.label')}
-          options={templateOptions}
-          value={templateSlug}
-          onChange={(value) => {
-            if (!value) return;
-            setTemplateSlug(value);
-            const template = templates.find((candidate) => candidate.slug === value);
-            if (!template) return;
-            const match = presetForPageSize(template.pageWidthMm, template.pageHeightMm);
-            if (match) setPresetId(match.id);
-          }}
-          isLoading={templatesQuery.isPending}
-        />
-
-        {templatesQuery.isPending && (
-          <Text type="supporting" color="secondary">
-            {t('albums.create.template.loading')}
-          </Text>
-        )}
-
-        {templatesQuery.isError && (
-          <Banner
-            status="warning"
-            title={t('albums.create.template.errorTitle')}
-            description={t('albums.create.template.errorDescription')}
-            endContent={
-              <Button
-                label={t('common.retry')}
-                variant="ghost"
-                size="sm"
-                onClick={() => void templatesQuery.refetch()}
+              <TextInput
+                label={t('albums.create.name.label')}
+                value={name}
+                onChange={(value) => {
+                  setName(value.slice(0, MAX_NAME_LENGTH));
+                  setHasNameError(false);
+                  setFormError(null);
+                }}
+                placeholder={t('albums.create.name.placeholder')}
+                description={t('albums.create.name.counter', { count: name.length })}
+                status={
+                  hasNameError
+                    ? { type: 'error', message: t('albums.create.name.required') }
+                    : undefined
+                }
+                isRequired
+                hasAutoFocus
+                onEnter={() => void handleSubmit()}
               />
-            }
-          />
-        )}
 
-        <TextArea
-          label={t('albums.create.description.label')}
-          value={description}
-          onChange={setDescription}
-          placeholder={t('albums.create.description.placeholder')}
-          maxLength={2000}
-          rows={3}
-        />
+              <Selector
+                label={t('albums.create.preset.label')}
+                options={PAGE_PRESETS.map((option) => ({
+                  value: option.id,
+                  label: t(option.labelKey),
+                }))}
+                value={presetId}
+                onChange={(value) => {
+                  if (value) setPresetId(value);
+                }}
+              />
 
-        <HStack justify="end" gap={2} wrap="wrap">
-          <Button
-            label={t('albums.create.cancel')}
-            variant="secondary"
-            isDisabled={createAlbum.isPending}
-            onClick={() => onOpenChange(false)}
-          />
-          <Button
-            label={
-              createAlbum.isPending ? t('albums.create.submitting') : t('albums.create.submit')
-            }
-            variant="primary"
-            isLoading={createAlbum.isPending}
-            onClick={() => void handleSubmit()}
-          />
-        </HStack>
-      </VStack>
+              <Selector
+                label={t('albums.create.template.label')}
+                options={templateOptions}
+                value={templateSlug}
+                onChange={(value) => {
+                  if (!value) return;
+                  setTemplateSlug(value);
+                  const template = templates.find((candidate) => candidate.slug === value);
+                  if (!template) return;
+                  const match = presetForPageSize(template.pageWidthMm, template.pageHeightMm);
+                  if (match) setPresetId(match.id);
+                }}
+                isLoading={templatesQuery.isPending}
+              />
+
+              {templatesQuery.isPending && (
+                <Text type="supporting" color="secondary">
+                  {t('albums.create.template.loading')}
+                </Text>
+              )}
+
+              {templatesQuery.isError && (
+                <Banner
+                  status="warning"
+                  title={t('albums.create.template.errorTitle')}
+                  description={t('albums.create.template.errorDescription')}
+                  endContent={
+                    <Button
+                      label={t('common.retry')}
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void templatesQuery.refetch()}
+                    />
+                  }
+                />
+              )}
+
+              <TextArea
+                label={t('albums.create.description.label')}
+                value={description}
+                onChange={setDescription}
+                placeholder={t('albums.create.description.placeholder')}
+                maxLength={2000}
+                rows={3}
+              />
+            </VStack>
+          </LayoutContent>
+        }
+        footer={
+          <LayoutFooter hasDivider>
+            <HStack justify="end" gap={2} wrap="wrap">
+              <Button
+                label={t('albums.create.cancel')}
+                variant="secondary"
+                isDisabled={createAlbum.isPending}
+                onClick={() => onOpenChange(false)}
+              />
+              <Button
+                label={
+                  createAlbum.isPending ? t('albums.create.submitting') : t('albums.create.submit')
+                }
+                variant="primary"
+                isLoading={createAlbum.isPending}
+                onClick={() => void handleSubmit()}
+              />
+            </HStack>
+          </LayoutFooter>
+        }
+      />
     </Dialog>
   );
 }
