@@ -822,6 +822,8 @@ export function PageCanvas({
                     x={segmentIndex === 0 ? lineX(line.widthMm) : undefined}
                     y={lineY}
                     fill={segment.color ?? layout.typography.color}
+                    fontFamily={segment.fontFamily ?? layout.typography.fontFamily}
+                    textDecoration={segment.underline ? 'underline' : undefined}
                     fontSize={
                       segment.fontSizeMm !== null
                         ? segment.fontSizeMm * layout.inlineScale

@@ -136,7 +136,12 @@ describe('text overlay SVG', () => {
 
   it('renders inline bold, italic, colour and size markup', () => {
     const svg = buildTextOverlaySvg(
-      makePage([caption({ content: '**bold** *soft* {c:#ff0000}red{/c} {s:8}large{/s}' })]),
+      makePage([
+        caption({
+          content:
+            '**bold** *soft* {c:#ff0000}red{/c} {s:8}large{/s} {f:Georgia}serif{/f} {u}under{/u}',
+        }),
+      ]),
       album,
       DPI,
     );
@@ -144,6 +149,8 @@ describe('text overlay SVG', () => {
     expect(svg).toContain('font-style="italic"');
     expect(svg).toContain('fill="#ff0000"');
     expect(svg).toContain(`font-size="${(8 * pxPerMm).toFixed(3)}"`);
+    expect(svg).toContain('font-family="Georgia"');
+    expect(svg).toContain('text-decoration="underline"');
   });
 
   it('clips text to the text box', () => {

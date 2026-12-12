@@ -25,6 +25,9 @@ export interface RichSegment {
   color: string | null;
   /** Absolute font size override in millimetres, or null to use the box size. */
   fontSizeMm: number | null;
+  /** CSS font stack override, or null to use the box family. */
+  fontFamily: string | null;
+  underline: boolean;
 }
 
 export interface RichLine {
@@ -44,7 +47,15 @@ const MAX_LINES = 500;
 const MAX_INLINE_FONT_MM = 100;
 
 function plainSegment(text: string): RichSegment {
-  return { text, bold: false, italic: false, color: null, fontSizeMm: null };
+  return {
+    text,
+    bold: false,
+    italic: false,
+    color: null,
+    fontSizeMm: null,
+    fontFamily: null,
+    underline: false,
+  };
 }
 
 function sameStyle(left: RichSegment, right: RichSegment): boolean {
@@ -52,7 +63,9 @@ function sameStyle(left: RichSegment, right: RichSegment): boolean {
     left.bold === right.bold &&
     left.italic === right.italic &&
     left.color === right.color &&
-    left.fontSizeMm === right.fontSizeMm
+    left.fontSizeMm === right.fontSizeMm &&
+    left.fontFamily === right.fontFamily &&
+    left.underline === right.underline
   );
 }
 
@@ -120,12 +133,14 @@ function parseEmphasis(content: string, bold = false, italic = false): RichSegme
 interface InlineStyle {
   color: string | null;
   fontSizeMm: number | null;
+  fontFamily: string | null;
+  underline: boolean;
 }
 
 function parseColorSize(text: string, style: InlineStyle): RichSegment[] {
   const segments: RichSegment[] = [];
   let cursor = 0;
-  const pattern = /\{c:(#[0-9a-fA-F]{3,8})\}|\{s:([\d.]+)\}/g;
+  const pattern = /\{c:(#[0-9a-fA-F]{3,8})\}|\{s:([\d.]+)\}|\{f:([^}]+)\}|\{u\}/g;
 
   while (cursor < text.length) {
     pattern.lastIndex = cursor;
@@ -150,8 +165,9 @@ function parseColorSize(text: string, style: InlineStyle): RichSegment[] {
       });
     }
 
-    const isColor = Boolean(match[1]);
-    const closing = isColor ? '{/c}' : '{/s}';
+    const kind = match[1] ? 'color' : match[2] ? 'size' : match[3] ? 'font' : 'underline';
+    const closing =
+      kind === 'color' ? '{/c}' : kind === 'size' ? '{/s}' : kind === 'font' ? '{/f}' : '{/u}';
     const close = text.indexOf(closing, start + match[0].length);
     if (close === -1) {
       segments.push({
@@ -163,9 +179,14 @@ function parseColorSize(text: string, style: InlineStyle): RichSegment[] {
     }
 
     const inner = text.slice(start + match[0].length, close);
-    const nextStyle: InlineStyle = isColor
-      ? { ...style, color: normalizeColor(match[1] ?? '') }
-      : { ...style, fontSizeMm: normalizeSize(match[2] ?? '') };
+    const nextStyle: InlineStyle =
+      kind === 'color'
+        ? { ...style, color: normalizeColor(match[1] ?? '') }
+        : kind === 'size'
+          ? { ...style, fontSizeMm: normalizeSize(match[2] ?? '') }
+          : kind === 'font'
+            ? { ...style, fontFamily: normalizeFontFamily(match[3] ?? '') }
+            : { ...style, underline: true };
     segments.push(...parseColorSize(inner, nextStyle));
     cursor = close + closing.length;
   }
@@ -173,8 +194,20 @@ function parseColorSize(text: string, style: InlineStyle): RichSegment[] {
   return segments;
 }
 
-function styleToSegment(style: InlineStyle): Pick<RichSegment, 'color' | 'fontSizeMm'> {
-  return { color: style.color, fontSizeMm: style.fontSizeMm };
+function styleToSegment(
+  style: InlineStyle,
+): Pick<RichSegment, 'color' | 'fontSizeMm' | 'fontFamily' | 'underline'> {
+  return {
+    color: style.color,
+    fontSizeMm: style.fontSizeMm,
+    fontFamily: style.fontFamily,
+    underline: style.underline,
+  };
+}
+
+function normalizeFontFamily(value: string): string | null {
+  const family = value.trim();
+  return family.length > 0 && family.length <= 160 ? family : null;
 }
 
 function normalizeColor(value: string): string | null {
@@ -190,12 +223,19 @@ function normalizeSize(value: string): number | null {
 }
 
 export function parseRichText(content: string): RichSegment[] {
-  const styled = parseColorSize(content, { color: null, fontSizeMm: null });
+  const styled = parseColorSize(content, {
+    color: null,
+    fontSizeMm: null,
+    fontFamily: null,
+    underline: false,
+  });
   const runs = styled.flatMap((segment) =>
     parseEmphasis(segment.text, segment.bold, segment.italic).map((run) => ({
       ...run,
       color: segment.color,
       fontSizeMm: segment.fontSizeMm,
+      fontFamily: segment.fontFamily,
+      underline: segment.underline,
     })),
   );
   return mergeSegments(runs);
@@ -246,8 +286,19 @@ type Token =
       italic: boolean;
       color: string | null;
       fontSizeMm: number | null;
+      fontFamily: string | null;
+      underline: boolean;
     }
-  | { type: 'newline'; text: '\n'; bold: boolean; italic: boolean; color: null; fontSizeMm: null };
+  | {
+      type: 'newline';
+      text: '\n';
+      bold: boolean;
+      italic: boolean;
+      color: null;
+      fontSizeMm: null;
+      fontFamily: null;
+      underline: false;
+    };
 
 function tokenize(segments: readonly RichSegment[]): Token[] {
   const tokens: Token[] = [];
@@ -258,6 +309,8 @@ function tokenize(segments: readonly RichSegment[]): Token[] {
       italic: segment.italic,
       color: segment.color,
       fontSizeMm: segment.fontSizeMm,
+      fontFamily: segment.fontFamily,
+      underline: segment.underline,
     };
     const flush = (): void => {
       if (word) {
@@ -275,6 +328,8 @@ function tokenize(segments: readonly RichSegment[]): Token[] {
           italic: segment.italic,
           color: null,
           fontSizeMm: null,
+          fontFamily: null,
+          underline: false,
         });
         continue;
       }
@@ -288,6 +343,8 @@ function tokenize(segments: readonly RichSegment[]): Token[] {
           italic: segment.italic,
           color: segment.color,
           fontSizeMm: segment.fontSizeMm,
+          fontFamily: segment.fontFamily,
+          underline: segment.underline,
         });
       } else if (isCjkCodePoint(codePoint)) {
         flush();
@@ -298,6 +355,8 @@ function tokenize(segments: readonly RichSegment[]): Token[] {
           italic: segment.italic,
           color: segment.color,
           fontSizeMm: segment.fontSizeMm,
+          fontFamily: segment.fontFamily,
+          underline: segment.underline,
         });
       } else {
         if (
@@ -305,7 +364,9 @@ function tokenize(segments: readonly RichSegment[]): Token[] {
           (wordStyle.bold !== segment.bold ||
             wordStyle.italic !== segment.italic ||
             wordStyle.color !== segment.color ||
-            wordStyle.fontSizeMm !== segment.fontSizeMm)
+            wordStyle.fontSizeMm !== segment.fontSizeMm ||
+            wordStyle.fontFamily !== segment.fontFamily ||
+            wordStyle.underline !== segment.underline)
         ) {
           flush();
         }
@@ -314,6 +375,8 @@ function tokenize(segments: readonly RichSegment[]): Token[] {
           italic: segment.italic,
           color: segment.color,
           fontSizeMm: segment.fontSizeMm,
+          fontFamily: segment.fontFamily,
+          underline: segment.underline,
         };
         word += char;
       }
@@ -331,7 +394,9 @@ function appendToken(line: RichSegment[], token: Token): void {
     last.bold === token.bold &&
     last.italic === token.italic &&
     last.color === token.color &&
-    last.fontSizeMm === token.fontSizeMm
+    last.fontSizeMm === token.fontSizeMm &&
+    last.fontFamily === token.fontFamily &&
+    last.underline === token.underline
   ) {
     last.text += token.text;
   } else {
@@ -341,6 +406,8 @@ function appendToken(line: RichSegment[], token: Token): void {
       italic: token.italic,
       color: token.color,
       fontSizeMm: token.fontSizeMm,
+      fontFamily: token.fontFamily,
+      underline: token.underline,
     });
   }
 }
@@ -365,6 +432,8 @@ function tokenWidthMm(token: Token, baseFontSizeMm: number, sizeScale: number): 
       italic: token.italic,
       color: token.color,
       fontSizeMm: token.fontSizeMm,
+      fontFamily: token.fontFamily,
+      underline: token.underline,
     },
     baseFontSizeMm,
     sizeScale,

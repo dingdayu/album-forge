@@ -119,7 +119,6 @@ async function drawPageTexts(page: AlbumPageDetail, context: DrawTextContext): P
       (context.pageHeightMm - (context.bleedMm + (text.positionY ?? 0) * context.pageHeightMm)) *
         ptPerMm;
     const boxWidth = widthMm * ptPerMm;
-    const font = await fontFor(context, typography.fontFamily);
     const inlineScale = inlineFontScale(typography, fontSizeMm);
     const lines = wrapRichText(parseRichText(text.content), {
       widthMm,
@@ -152,15 +151,18 @@ async function drawPageTexts(page: AlbumPageDetail, context: DrawTextContext): P
         lineOffset += line.heightMm * ptPerMm;
         continue;
       }
-      const lineWidth = line.segments.reduce(
-        (total, segment) =>
-          total +
-          font.widthOfTextAtSize(
-            segment.text,
-            (segment.fontSizeMm !== null ? segment.fontSizeMm * inlineScale : fontSizeMm) * ptPerMm,
-          ),
-        0,
+      const segmentSizes = line.segments.map(
+        (segment) =>
+          (segment.fontSizeMm !== null ? segment.fontSizeMm * inlineScale : fontSizeMm) * ptPerMm,
       );
+      const segmentFonts: PDFFont[] = [];
+      for (const segment of line.segments) {
+        segmentFonts.push(await fontFor(context, segment.fontFamily ?? typography.fontFamily));
+      }
+      const segmentWidths = line.segments.map((segment, index) =>
+        segmentFonts[index]!.widthOfTextAtSize(segment.text, segmentSizes[index]!),
+      );
+      const lineWidth = segmentWidths.reduce((total, width) => total + width, 0);
       let cursor =
         text.alignment === 'right'
           ? boxLeft + boxWidth - lineWidth
@@ -175,10 +177,10 @@ async function drawPageTexts(page: AlbumPageDetail, context: DrawTextContext): P
         ),
       );
       const y = boxTop - lineFontSize * 0.82 - lineOffset;
-      for (const segment of line.segments) {
+      for (const [index, segment] of line.segments.entries()) {
         if (segment.text.length > 0) {
-          const size =
-            (segment.fontSizeMm !== null ? segment.fontSizeMm * inlineScale : fontSizeMm) * ptPerMm;
+          const size = segmentSizes[index]!;
+          const font = segmentFonts[index]!;
           const color = hexColor(segment.color ?? typography.color);
           const bold = segment.bold || typography.bold;
           const italic = segment.italic || typography.italic;
@@ -201,7 +203,16 @@ async function drawPageTexts(page: AlbumPageDetail, context: DrawTextContext): P
               xSkew: skew,
             });
           }
-          cursor += font.widthOfTextAtSize(segment.text, size);
+          const width = segmentWidths[index]!;
+          if (segment.underline) {
+            pdfPage.drawLine({
+              start: { x: cursor, y: y - size * 0.12 },
+              end: { x: cursor + width, y: y - size * 0.12 },
+              thickness: Math.max(0.5, size * 0.05),
+              color,
+            });
+          }
+          cursor += width;
         }
       }
       lineOffset += line.heightMm * ptPerMm;

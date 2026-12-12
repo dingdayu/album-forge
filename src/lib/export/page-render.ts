@@ -108,11 +108,11 @@ export function buildTextOverlaySvg(
             )}" font-size="${pixel(
               (segment.fontSizeMm !== null ? segment.fontSizeMm * inlineScale : fontSizeMm) *
                 pxPerMm,
-            )}" fill="${escapeXml(
-              segment.color ?? typography.color,
-            )}"${segment.bold || typography.bold ? ' font-weight="bold"' : ''}${
-              segment.italic || typography.italic ? ' font-style="italic"' : ''
-            }>${escapeXml(segment.text)}</tspan>`,
+            )}" fill="${escapeXml(segment.color ?? typography.color)}" font-family="${escapeXml(
+              segment.fontFamily ?? typography.fontFamily,
+            )}"${segment.underline ? ' text-decoration="underline"' : ''}${
+              segment.bold || typography.bold ? ' font-weight="bold"' : ''
+            }${segment.italic || typography.italic ? ' font-style="italic"' : ''}>${escapeXml(segment.text)}</tspan>`,
         );
       })
       .join('');
