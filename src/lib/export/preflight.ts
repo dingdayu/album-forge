@@ -2,6 +2,8 @@ import 'server-only';
 
 import { PDFDocument, PDFName } from 'pdf-lib';
 
+import { runVerapdf, type ExternalPreflightResult } from './external-preflight';
+
 export type PreflightSeverity = 'error' | 'warning' | 'info';
 
 export interface PreflightIssue {
@@ -14,8 +16,9 @@ export interface PreflightIssue {
 export interface PreflightReport {
   /** Structural checks passed. External PDF/X certification is never implied. */
   status: 'passed' | 'warnings' | 'failed';
-  certifiedPdfX: false;
-  tool: 'structural';
+  certifiedPdfX: boolean;
+  tool: 'structural' | 'verapdf';
+  external: ExternalPreflightResult | null;
   pageCount: number;
   issues: PreflightIssue[];
   checkedAt: string;
@@ -38,6 +41,7 @@ export async function preflightPdf(bytes: Uint8Array): Promise<PreflightReport> 
       status: 'failed',
       certifiedPdfX: false,
       tool: 'structural',
+      external: null,
       pageCount: 0,
       issues: [
         {
@@ -105,12 +109,28 @@ export async function preflightPdf(bytes: Uint8Array): Promise<PreflightReport> 
     });
   }
 
+  const external = await runVerapdf(bytes);
+  if (!external.available) {
+    issues.push({
+      code: 'external_preflight_unavailable',
+      severity: 'info',
+      message: 'veraPDF is not installed; only structural checks ran',
+    });
+  } else if (!external.passed) {
+    issues.push({
+      code: 'verapdf_failed',
+      severity: 'error',
+      message: 'veraPDF did not validate the PDF as PDF/X-4',
+    });
+  }
+
   const errors = issues.filter((issue) => issue.severity === 'error').length;
   const warnings = issues.filter((issue) => issue.severity === 'warning').length;
   return {
     status: errors > 0 ? 'failed' : warnings > 0 ? 'warnings' : 'passed',
-    certifiedPdfX: false,
-    tool: 'structural',
+    certifiedPdfX: external.available && external.passed,
+    tool: external.available ? 'verapdf' : 'structural',
+    external,
     pageCount: pages.length,
     issues,
     checkedAt: new Date().toISOString(),
