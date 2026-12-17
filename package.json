@@ -24,7 +24,7 @@
     "security:secrets": "node scripts/secret-scan.mjs"
   },
   "dependencies": {
-    "@ai-sdk/openai-compatible": "^3.0.97",
+    "@ai-sdk/openai-compatible": "^3.0.105",
     "@astryxdesign/core": "0.7.19",
     "@astryxdesign/theme-chocolate": "0.7.19",
     "@aws-sdk/client-s3": "^3.1182.0",
